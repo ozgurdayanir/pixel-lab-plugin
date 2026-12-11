@@ -1,7 +1,6 @@
 {
   "name": "Pixel Lab",
-  "id": "pixel-lab-local",
-  "api": "1.0.0",
+  "id": "1713173531584505629",  "api": "1.0.0",
   "main": "code.js",
   "ui": "ui.html",
   "editorType": ["figma"],

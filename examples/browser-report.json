@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-11T10:38:37.112Z",
+  "browser": "159.0.8154.6",
+  "checks": [
+    {
+      "name": "Standalone demo loads and blocks host-only actions"
+    },
+    {
+      "name": "Canvas pixel assertions: Bayer 0/50/100%, all effects differ, alpha holes/edges, all dissolve endpoints, color, cancellation",
+      "detail": {
+        "black": 4096,
+        "white": 0,
+        "gray": 2048,
+        "alpha": {
+          "ascii": [
+            0,
+            128,
+            0,
+            255
+          ],
+          "bayer": [
+            0,
+            128,
+            0,
+            255
+          ],
+          "halftone": [
+            0,
+            128,
+            0,
+            255
+          ]
+        },
+        "hashes": {
+          "ascii": -2055904571,
+          "bayer": -777489157,
+          "halftone": -1328792787
+        },
+        "masks": {
+          "noise": false,
+          "left": false,
+          "radial": false
+        },
+        "transparent": 2048,
+        "cancelled": true,
+        "sourceColored": true
+      }
+    },
+    {
+      "name": "All six presets render"
+    },
+    {
+      "name": "Actual PNG download is valid and has full output dimensions",
+      "detail": {
+        "width": 1200,
+        "height": 900,
+        "bytes": 75516
+      }
+    },
+    {
+      "name": "PNG/JPEG/WebP upload, invalid-file recovery, rapid input changes and original comparison"
+    },
+    {
+      "name": "Large input downscales to 2048 px and actual exported PNG retains 2048 × 1536 dimensions"
+    },
+    {
+      "name": "All three dissolve controls produce partial transparency in live UI"
+    },
+    {
+      "name": "Responsive UI at 1020 / 680 / 420 px"
+    },
+    {
+      "name": "Sandboxed iframe ↔ controller bridge: selection import, PNG apply, two independent layers, deleted-source recovery"
+    },
+    {
+      "name": "No browser JavaScript errors"
+    }
+  ],
+  "errors": []
+}

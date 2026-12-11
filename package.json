@@ -1,0 +1,15 @@
+{
+  "name": "figma-pixel-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline ASCII, Bayer dithering and halftone image plugin for Figma Design",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test tests/core.test.cjs tests/controller.test.cjs",
+    "test:browser": "node tests/browser.test.cjs"
+  },
+  "engines": { "node": ">=18" },
+  "devDependencies": { "playwright": "1.62.1" }
+}

@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel Lab</title>
+  <style>
+    /* Figma injects --figma-color-* tokens (themeColors: true). Fallbacks cover the browser demo. */
+    :root{
+      --bg:var(--figma-color-bg,#fff);--bg-2:var(--figma-color-bg-secondary,#f5f5f5);--bg-hover:var(--figma-color-bg-hover,#f0f0f0);
+      --bg-pressed:var(--figma-color-bg-pressed,#e6e6e6);--line:var(--figma-color-border,#e6e6e6);--line-strong:var(--figma-color-border-strong,#c4c4c4);
+      --text:var(--figma-color-text,#1e1e1e);--text-2:var(--figma-color-text-secondary,#757575);--text-3:var(--figma-color-text-tertiary,#b3b3b3);
+      --brand:var(--figma-color-bg-brand,#0d99ff);--brand-hover:var(--figma-color-bg-brand-hover,#007be5);--on-brand:var(--figma-color-text-onbrand,#fff);
+      --brand-text:var(--figma-color-text-brand,#007be5);--danger:var(--figma-color-text-danger,#dc3412);--icon:var(--figma-color-icon,#1e1e1e);
+      --checker:var(--figma-color-bg-tertiary,#e6e6e6);
+      --r:5px;--mono:"SF Mono",ui-monospace,Menlo,monospace;
+    }
+    @media (prefers-color-scheme:dark){:root:not(.figma-light){
+      --bg:var(--figma-color-bg,#2c2c2c);--bg-2:var(--figma-color-bg-secondary,#383838);--bg-hover:var(--figma-color-bg-hover,#383838);
+      --bg-pressed:var(--figma-color-bg-pressed,#444);--line:var(--figma-color-border,#444);--line-strong:var(--figma-color-border-strong,#5e5e5e);
+      --text:var(--figma-color-text,#fff);--text-2:var(--figma-color-text-secondary,#ffffffb3);--text-3:var(--figma-color-text-tertiary,#ffffff66);
+      --icon:var(--figma-color-icon,#fff);--checker:var(--figma-color-bg-tertiary,#444);--brand-text:var(--figma-color-text-brand,#7cc4f8)}}
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font:11px/16px Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+    button,input,select{font:inherit;color:inherit}
+    h1,h2,p{margin:0}
+    fieldset{border:0;padding:0;margin:0;min-width:0}
+    .hidden,[hidden]{display:none!important}
+    :focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+
+    /* Controls */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);cursor:pointer;white-space:nowrap;font-weight:500}
+    .btn:hover:enabled{background:var(--bg-hover)}
+    .btn:active:enabled{background:var(--bg-pressed)}
+    .btn:disabled{cursor:default;color:var(--text-3)}
+    .btn.primary{background:var(--brand);border-color:transparent;color:var(--on-brand)}
+    .btn.primary:hover:enabled{background:var(--brand-hover)}
+    .btn.primary:disabled{opacity:.4;color:var(--on-brand)}
+    .btn.ghost{border-color:transparent;background:transparent}
+    .btn svg{width:14px;height:14px;flex-shrink:0}
+    select,input[type=text],input[type=number]{width:100%;min-width:0;height:28px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text)}
+    select{appearance:none;-webkit-appearance:none;padding-right:24px;cursor:pointer;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' fill='none'%3E%3Cpath stroke='%23999' d='m.5.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center}
+    select:hover,input[type=text]:hover,input[type=number]:hover{border-color:var(--line-strong)}
+    option{background:var(--bg);color:var(--text)}
+    input[type=checkbox]{accent-color:var(--brand);margin:0;width:12px;height:12px}
+    input[type=range]{--p:50%;-webkit-appearance:none;appearance:none;width:100%;height:16px;margin:2px 0 0;background:transparent;cursor:pointer;display:block}
+    input[type=range]::-webkit-slider-runnable-track{height:2px;border-radius:1px;background:linear-gradient(90deg,var(--brand) var(--p),var(--line-strong) var(--p))}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-5px;border-radius:50%;background:#fff;border:1px solid #0000002e;box-shadow:0 1px 2px #0003}
+    input[type=range]::-moz-range-track{height:2px;background:var(--line-strong)}
+    input[type=range]::-moz-range-progress{height:2px;background:var(--brand)}
+    input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:1px solid #0000002e}
+    input[type=range]:disabled{opacity:.4}
+    input[type=color]{-webkit-appearance:none;appearance:none;width:16px;height:16px;padding:0;border:0;background:none;cursor:pointer;flex-shrink:0}
+    input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+    input[type=color]::-webkit-color-swatch{border:1px solid #0000001f;border-radius:3px}
+    input[type=color]:disabled{opacity:.35;cursor:default}
+
+    /* Layout */
+    .app{height:100vh;min-height:420px;display:grid;grid-template-columns:268px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+    .sidebar{grid-row:1;overflow-y:auto;border-right:1px solid var(--line);scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+    .section{padding:12px 16px 14px;border-bottom:1px solid var(--line)}
+    .section:last-child{border-bottom:0}
+    .section-head{display:flex;align-items:center;justify-content:space-between;height:24px;margin-bottom:6px}
+    h2{font-size:11px;font-weight:600}
+    .brand{display:flex;align-items:center;gap:8px;height:24px;margin-bottom:8px}
+    .brand-mark{width:14px;height:14px;flex-shrink:0;color:var(--icon);shape-rendering:crispEdges}
+    .brand h1{font-size:12px;font-weight:600;letter-spacing:-.1px}
+    .host{margin-left:auto;font:10px/1 var(--mono);color:var(--text-3);letter-spacing:.2px}
+    .host.standalone{color:var(--brand-text)}
+
+    .source{display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 8px;border-radius:var(--r);background:var(--bg-2)}
+    .source-dot{width:6px;height:6px;border-radius:50%;background:var(--text-3);flex-shrink:0}
+    .source[data-kind=figma] .source-dot{background:var(--brand)}
+    .source-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .source-actions{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-top:8px}
+    .hint{margin-top:6px;color:var(--text-2)}
+
+    .segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;margin-top:8px;border-radius:var(--r);background:var(--bg-2)}
+    .segmented button{height:24px;border:0;border-radius:4px;background:transparent;color:var(--text-2);cursor:pointer;font-weight:500}
+    .segmented button:hover{color:var(--text)}
+    .segmented button[aria-pressed=true]{background:var(--bg);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+
+    .field{margin-top:10px}
+    .field-label{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text-2)}
+    .field-label output{font:10px/16px var(--mono);color:var(--text);font-variant-numeric:tabular-nums}
+    .field > select,.field > input[type=text]{margin-top:4px}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .check{display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer}
+    .swatch-label{display:block;color:var(--text-2)}
+    .swatch{display:flex;align-items:center;gap:8px;height:28px;margin-top:4px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r);color:var(--text);font:10px var(--mono);text-transform:uppercase}
+
+    details.section > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;height:24px;cursor:pointer;margin:-2px 0}
+    details.section > summary::-webkit-details-marker{display:none}
+    details.section > summary::after{content:"";width:6px;height:6px;margin-right:3px;border-right:1px solid var(--text-2);border-bottom:1px solid var(--text-2);transform:rotate(-45deg);transition:transform .15s}
+    details.section[open] > summary::after{transform:rotate(45deg)}
+    details.section > summary h2{display:flex;align-items:center;gap:6px}
+    .badge{font:10px/14px var(--mono);font-weight:400;color:var(--brand-text)}
+    details.section[open] > summary{margin-bottom:6px}
+
+    /* Preview */
+    .preview{grid-row:1;min-width:0;min-height:0;display:flex;flex-direction:column;padding:12px 16px;gap:8px}
+    .preview-toolbar{display:flex;align-items:center;gap:8px;height:28px}
+    .tag{font:10px/18px var(--mono);padding:0 6px;border-radius:3px;background:var(--bg-2);color:var(--text-2)}
+    .preview-toolbar .btn{margin-left:auto}
+    .preview-toolbar .btn[aria-pressed=true]{color:var(--brand-text);border-color:var(--brand)}
+    .stage{position:relative;flex:1;min-height:120px;overflow:hidden;display:flex;align-items:center;justify-content:center;border-radius:6px;
+      background-color:var(--bg-2);background-image:conic-gradient(var(--checker) 25%,transparent 0 50%,var(--checker) 0 75%,transparent 0);background-size:16px 16px}
+    .stage canvas{display:block;max-width:calc(100% - 32px);max-height:calc(100% - 32px);box-shadow:0 1px 3px #0000001f,0 6px 20px #00000014}
+    .stage-mark{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:10px/16px var(--mono);padding:0 6px;border-radius:3px;background:#000000a6;color:#fff;pointer-events:none}
+    .rendering{position:absolute;top:8px;right:8px;display:none;align-items:center;gap:6px;font:10px/18px var(--mono);padding:0 6px;border-radius:3px;background:#000000a6;color:#fff}
+    .rendering::before{content:"";width:8px;height:8px;border:1.5px solid #fff6;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+    .rendering.active{display:flex}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .preview-footer{display:flex;justify-content:space-between;gap:12px;font:10px/16px var(--mono);color:var(--text-2)}
+
+    /* Action bar */
+    .bottom{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line)}
+    .status-wrap{flex:1;min-width:0}
+    #status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #status[data-kind=error]{color:var(--danger);white-space:normal}
+    #status[data-kind=success]{color:var(--brand-text)}
+    #resolutionLabel{display:block;color:var(--text-2);font-size:10px;line-height:14px}
+
+    @media (max-width:620px){
+      .app{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;height:auto;min-height:100vh}
+      .preview{grid-row:1;height:320px}.sidebar{grid-row:2;border-right:0;border-top:1px solid var(--line)}
+      .bottom{flex-wrap:wrap}.status-wrap{flex-basis:100%}
+    }
+    @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" aria-label="Effect settings">
+    <fieldset id="settings">
+      <section class="section">
+        <div class="brand"><svg class="brand-mark" viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM0 2h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1z"/></svg><h1>Pixel Lab</h1><span id="hostLabel" class="host">FIGMA</span></div>
+        <div class="source" id="sourceCard"><span class="source-dot"></span><span id="sourceName" class="source-name">Preparing demo…</span></div>
+        <div class="source-actions">
+          <button id="fromSelection" class="btn primary" disabled title="Import the selected Figma layer">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 2.5v9.2l2.6-2.4 1.7 3.9 1.6-.7-1.7-3.8H11L3 2.5Z" fill="currentColor"/></svg>Use selection</button>
+          <button id="upload" class="btn" title="Upload a PNG, JPEG or WebP">Upload</button>
+          <button id="demo" class="btn" title="Load the demo image">Demo</button>
+        </div>
+        <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <p class="hint" id="selectionHint">Select a single image, layer or frame in Figma.</p>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>Effect</h2></div>
+        <label for="preset" class="hidden">Preset</label><select id="preset"><option value="custom">Custom</option></select>
+        <div class="segmented" role="group" aria-label="Effect type"><button data-effect="ascii" aria-pressed="false">ASCII</button><button data-effect="bayer" aria-pressed="true">Bayer</button><button data-effect="halftone" aria-pressed="false">Halftone</button></div>
+        <div class="field"><label for="cell" class="field-label">Cell size <output id="cellValue">5 px</output></label><input id="cell" type="range" min="2" max="48" step="1" value="5"></div>
+        <div class="field" id="asciiOptions" hidden><label for="chars" class="field-label">Characters (dark to light)</label><input id="chars" type="text" maxlength="40" value="@%#*+=-:. " spellcheck="false"><p class="hint">2–40 ASCII characters. A trailing space renders the lightest tones.</p></div>
+        <div class="field" id="bayerOptions"><label for="matrix" class="field-label">Bayer matrix</label><select id="matrix"><option value="2">2 × 2 · coarse</option><option value="4" selected>4 × 4 · balanced</option><option value="8">8 × 8 · fine</option></select></div>
+        <div class="field" id="halftoneOptions" hidden><label for="angle" class="field-label">Grid angle <output id="angleValue">45°</output></label><input id="angle" type="range" min="0" max="90" step="1" value="45"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>Tone</h2></div>
+        <div class="field" style="margin-top:0"><label for="contrast" class="field-label">Contrast <output id="contrastValue">1.15</output></label><input id="contrast" type="range" min="0.2" max="2.5" step="0.05" value="1.15"></div>
+        <div class="field"><label for="brightness" class="field-label">Brightness <output id="brightnessValue">0</output></label><input id="brightness" type="range" min="-0.5" max="0.5" step="0.01" value="0"></div>
+        <div class="field"><label for="gamma" class="field-label">Gamma <output id="gammaValue">1.00</output></label><input id="gamma" type="range" min="0.3" max="2.5" step="0.05" value="1"></div>
+        <div class="field"><label for="threshold" class="field-label">Ink density <output id="thresholdValue">50%</output></label><input id="threshold" type="range" min="0" max="1" step="0.01" value="0.5"></div>
+        <label class="check"><input id="invert" type="checkbox">Invert tones</label>
+      </section>
+
+      <details class="section" open>
+        <summary><h2>Color</h2></summary>
+        <div class="grid-2">
+          <label class="swatch-label">Ink<span class="swatch"><input id="foreground" type="color" value="#24211e"><span id="foregroundHex">#24211e</span></span></label>
+          <label class="swatch-label">Paper<span class="swatch"><input id="background" type="color" value="#f3ead7"><span id="backgroundHex">#f3ead7</span></span></label>
+        </div>
+        <label class="check"><input id="sourceColor" type="checkbox">Sample ink color from image</label>
+        <label class="check"><input id="transparent" type="checkbox">Transparent paper</label>
+      </details>
+
+      <details class="section" id="maskSection">
+        <summary><h2>Dissolve <span class="badge" id="maskBadge" hidden>ON</span></h2></summary>
+        <label for="mask" class="hidden">Mask type</label><select id="mask"><option value="none">Off</option><option value="noise">Noise / pixel dust</option><option value="left">Wipe from left</option><option value="radial">Wipe from center</option></select>
+        <div id="maskControls" hidden>
+          <div class="field"><label for="dissolve" class="field-label">Dissolve <output id="dissolveValue">0%</output></label><input id="dissolve" type="range" min="0" max="1" step="0.01" value="0"></div>
+          <div class="field"><label for="feather" class="field-label">Feather <output id="featherValue">4%</output></label><input id="feather" type="range" min="0" max="0.25" step="0.01" value="0.04"></div>
+          <div id="noiseControls"><div class="field"><label for="maskSize" class="field-label">Dust cell <output id="maskSizeValue">6 px</output></label><input id="maskSize" type="range" min="2" max="64" step="1" value="6"></div><div class="field"><label for="seed" class="field-label">Pattern seed</label><input id="seed" type="number" min="0" max="99999" step="1" value="42" style="margin-top:4px"></div></div>
+          <label class="check"><input id="reverse" type="checkbox">Reverse direction</label>
+        </div>
+      </details>
+
+      <details class="section">
+        <summary><h2>Output</h2></summary>
+        <div class="field" style="margin-top:0"><label for="maxEdge" class="field-label">Longest edge</label><select id="maxEdge" style="margin-top:4px"><option value="800">800 px · fast</option><option value="1200">1200 px</option><option value="1600" selected>1600 px · recommended</option><option value="2048">2048 px · maximum</option></select></div>
+        <p class="hint">Small sources are never upscaled. Figma layers keep the source’s canvas size.</p>
+        <button id="reset" class="btn" style="width:100%;margin-top:10px">Reset settings</button>
+      </details>
+    </fieldset>
+  </aside>
+
+  <section class="preview" aria-label="Live preview">
+    <div class="preview-toolbar"><span class="tag" id="effectTag">BAYER / 4×4</span><button id="compare" class="btn ghost" aria-pressed="false">Show original</button></div>
+    <div class="stage" id="stage"><canvas id="previewCanvas" aria-label="Processed image"></canvas><span class="stage-mark" id="stageMark">DEMO</span><span class="rendering" id="rendering" role="status">Rendering</span></div>
+    <div class="preview-footer"><span id="previewStats">—</span><span id="outputStats">—</span></div>
+  </section>
+
+  <footer class="bottom">
+    <div class="status-wrap"><p id="status" role="status" aria-live="polite">Preparing image…</p><span id="resolutionLabel">Offline · images never leave your device</span></div>
+    <button id="export" class="btn" disabled>Download PNG</button>
+    <button id="applyNew" class="btn" hidden disabled>New layer</button>
+    <button id="apply" class="btn primary" disabled>Create layer</button>
+  </footer>
+</div>
+<script>// Shared browser/Node module. No document access, external assets or network calls.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.PixelLab = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  const DEFAULTS = Object.freeze({ effect: 'bayer', cell: 5, contrast: 1.15, brightness: 0,
+    gamma: 1, threshold: 0.5, invert: false, foreground: '#24211e', background: '#f3ead7',
+    sourceColor: false, transparent: false, chars: '@%#*+=-:. ', matrix: 4, angle: 45,
+    mask: 'none', dissolve: 0, feather: 0.04, maskSize: 6, seed: 42, reverse: false, maxEdge: 1600 });
+  const PRESETS = Object.freeze({
+    print: { label: '01 / Paper print', settings: { effect: 'bayer', cell: 5 } },
+    terminal: { label: '02 / Green terminal', settings: { effect: 'ascii', cell: 11,
+      foreground: '#a6ef83', background: '#111b15', invert: true, contrast: 1.3 } },
+    news: { label: '03 / Newsprint', settings: { effect: 'halftone', cell: 10, angle: 45,
+      foreground: '#252525', background: '#efece4', contrast: 1.25 } },
+    amber: { label: '04 / Amber pixels', settings: { effect: 'bayer', cell: 6, matrix: 8,
+      foreground: '#ffb76b', background: '#211a16', invert: true } },
+    color: { label: '05 / Color ASCII', settings: { effect: 'ascii', cell: 9,
+      sourceColor: true, background: '#151719', invert: true } },
+    dust: { label: '06 / Pixel dust', settings: { effect: 'bayer', cell: 4,
+      mask: 'noise', dissolve: 0.32, feather: 0.02, maskSize: 7 } }
+  });
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const finite = (value, fallback) => typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+  function normalize(input) {
+    const p = Object.assign({}, DEFAULTS, input || {});
+    for (const key of ['invert', 'sourceColor', 'transparent', 'reverse']) p[key] = p[key] === true;
+    const range = { cell: [2, 48], contrast: [0.2, 2.5], brightness: [-0.5, 0.5], gamma: [0.3, 2.5],
+      threshold: [0, 1], angle: [0, 90], dissolve: [0, 1], feather: [0, 0.25], maskSize: [2, 64],
+      seed: [0, 99999], maxEdge: [128, 2048] };
+    for (const key of Object.keys(range)) p[key] = clamp(finite(p[key], DEFAULTS[key]), range[key][0], range[key][1]);
+    p.maxEdge = Math.round(p.maxEdge);
+    p.seed = Math.round(p.seed);
+    if (!['ascii', 'bayer', 'halftone'].includes(p.effect)) p.effect = DEFAULTS.effect;
+    if (!['none', 'noise', 'left', 'radial'].includes(p.mask)) p.mask = 'none';
+    if (![2, 4, 8].includes(p.matrix)) p.matrix = 4;
+    for (const key of ['foreground', 'background']) {
+      if (typeof p[key] !== 'string' || !/^#[0-9a-f]{6}$/i.test(p[key])) p[key] = DEFAULTS[key];
+    }
+    // ASCII printable characters are predictable across platform monospace fonts.
+    p.chars = typeof p.chars === 'string' ? p.chars.replace(/[^\x20-\x7e]/g, '').slice(0, 40) : DEFAULTS.chars;
+    if (p.chars.length < 2) p.chars = DEFAULTS.chars;
+    return p;
+  }
+  function dimensions(width, height, edge) {
+    if (![width, height, edge].every(n => Number.isFinite(n) && n > 0)) throw new Error('Invalid image size.');
+    const scale = Math.min(1, clamp(edge, 1, 2048) / Math.max(width, height));
+    return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+  }
+  function bayerMatrix(size) {
+    let matrix = [[0]];
+    while (matrix.length < size) {
+      const n = matrix.length;
+      const next = Array.from({ length: n * 2 }, () => new Array(n * 2));
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const v = matrix[y][x] * 4;
+        next[y][x] = v; next[y][x + n] = v + 2;
+        next[y + n][x] = v + 3; next[y + n][x + n] = v + 1;
+      }
+      matrix = next;
+    }
+    return matrix;
+  }
+  const MATRICES = { 2: bayerMatrix(2), 4: bayerMatrix(4), 8: bayerMatrix(8) };
+  function noise(x, y, seed) {
+    let h = (Math.imul(x + 1, 374761393) + Math.imul(y + 1, 668265263) + Math.imul(seed + 1, 1442695041)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function smoothstep(a, b, value) {
+    if (b <= a) return value >= b ? 1 : 0;
+    const t = clamp((value - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function maskAlpha(x, y, width, height, p, scale) {
+    if (p.mask === 'none' || p.dissolve <= 0) return 1;
+    if (p.dissolve >= 1) return 0;
+    let field;
+    if (p.mask === 'noise') {
+      const size = Math.max(1, p.maskSize * (scale || 1));
+      field = noise(Math.floor(x / size), Math.floor(y / size), p.seed);
+    } else if (p.mask === 'left') field = (x + 0.5) / width;
+    else field = Math.hypot((x + 0.5) / width - 0.5, (y + 0.5) / height - 0.5) / Math.SQRT1_2;
+    if (p.reverse) field = 1 - field;
+    return smoothstep(p.dissolve - p.feather, p.dissolve + p.feather, field);
+  }
+  const yieldFrame = () => new Promise(resolve => setTimeout(resolve, 0));
+  class Cancelled extends Error { constructor() { super('Render cancelled'); this.name = 'Cancelled'; } }
+
+  /** Render at the exact supplied source size. scale maps output-pixel controls to preview size. */
+  async function render(source, target, rawOptions, scale, cancelled) {
+    const p = normalize(rawOptions);
+    const width = source.width;
+    const height = source.height;
+    if (width < 1 || height < 1 || width > 2048 || height > 2048) throw new Error('Images up to 2048 × 2048 px can be processed.');
+    const check = () => { if (cancelled && cancelled()) throw new Cancelled(); };
+    check();
+    const started = performance.now();
+    const data = source.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, width, height).data;
+    const adjusted = new Uint8ClampedArray(data.length);
+    const lookup = new Uint8ClampedArray(256);
+    for (let i = 0; i < 256; i++) {
+      let v = clamp((i / 255 - 0.5) * p.contrast + 0.5 + p.brightness, 0, 1);
+      v = Math.pow(v, 1 / p.gamma);
+      lookup[i] = Math.round(v * 255);
+    }
+    for (let i = 0; i < data.length; i += 4) {
+      adjusted[i] = lookup[data[i]]; adjusted[i + 1] = lookup[data[i + 1]];
+      adjusted[i + 2] = lookup[data[i + 2]]; adjusted[i + 3] = data[i + 3];
+    }
+    function sample(cx, cy, areaW, areaH) {
+      const x0 = clamp(Math.floor(cx - areaW / 2), 0, width - 1);
+      const y0 = clamp(Math.floor(cy - areaH / 2), 0, height - 1);
+      const x1 = clamp(Math.ceil(cx + areaW / 2), x0 + 1, width);
+      const y1 = clamp(Math.ceil(cy + areaH / 2), y0 + 1, height);
+      const stride = Math.max(1, Math.floor(Math.sqrt((x1 - x0) * (y1 - y0) / 64)));
+      let r = 0, g = 0, b = 0, alpha = 0;
+      for (let y = y0; y < y1; y += stride) for (let x = x0; x < x1; x += stride) {
+        const i = (y * width + x) * 4;
+        const a = adjusted[i + 3] / 255;
+        r += adjusted[i] * a; g += adjusted[i + 1] * a; b += adjusted[i + 2] * a; alpha += a;
+      }
+      if (alpha === 0) return { luma: 1, color: p.foreground, empty: true };
+      r /= alpha; g /= alpha; b /= alpha;
+      let luma = (r * 0.2126 + g * 0.7152 + b * 0.0722) / 255;
+      if (p.invert) luma = 1 - luma;
+      return { luma: clamp(luma + 0.5 - p.threshold, 0, 1),
+        color: p.sourceColor ? 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')' : p.foreground,
+        empty: false };
+    }
+    target.width = width; target.height = height;
+    const ctx = target.getContext('2d', { willReadFrequently: true });
+    ctx.clearRect(0, 0, width, height);
+    if (!p.transparent) { ctx.fillStyle = p.background; ctx.fillRect(0, 0, width, height); }
+    const cell = Math.max(1, p.cell * (scale || 1));
+    if (p.effect === 'halftone') {
+      const angle = p.angle * Math.PI / 180;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const corners = [[0, 0], [width, 0], [0, height], [width, height]].map(([x, y]) => [x * cos + y * sin, -x * sin + y * cos]);
+      const minX = Math.floor(Math.min(...corners.map(c => c[0])) / cell) - 1;
+      const maxX = Math.ceil(Math.max(...corners.map(c => c[0])) / cell) + 1;
+      const minY = Math.floor(Math.min(...corners.map(c => c[1])) / cell) - 1;
+      const maxY = Math.ceil(Math.max(...corners.map(c => c[1])) / cell) + 1;
+      for (let row = minY; row <= maxY; row++) {
+        if ((row - minY) % 16 === 0) { check(); await yieldFrame(); }
+        for (let col = minX; col <= maxX; col++) {
+          const u = (col + 0.5) * cell, v = (row + 0.5) * cell;
+          const x = u * cos - v * sin, y = u * sin + v * cos;
+          if (x < -cell || y < -cell || x > width + cell || y > height + cell) continue;
+          const s = sample(x, y, cell, cell);
+          const radius = Math.sqrt(1 - s.luma) * cell * Math.SQRT1_2;
+          if (s.empty || radius < 0.05) continue;
+          ctx.fillStyle = s.color;
+          ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else {
+      const cellHeight = p.effect === 'ascii' ? cell * 1.65 : cell;
+      const matrix = MATRICES[p.matrix];
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = 'bold ' + (cell * 1.65) + 'px monospace';
+      const rows = Math.ceil(height / cellHeight), columns = Math.ceil(width / cell);
+      for (let row = 0; row < rows; row++) {
+        if (row % 16 === 0) { check(); await yieldFrame(); }
+        for (let col = 0; col < columns; col++) {
+          const x = col * cell, y = row * cellHeight;
+          const s = sample(x + cell / 2, y + cellHeight / 2, cell, cellHeight);
+          if (s.empty) continue;
+          ctx.fillStyle = s.color;
+          if (p.effect === 'ascii') {
+            const index = Math.min(p.chars.length - 1, Math.floor(s.luma * p.chars.length));
+            ctx.fillText(p.chars[index], x + cell / 2, y + cellHeight / 2, cell);
+          } else {
+            const threshold = (matrix[row % p.matrix][col % p.matrix] + 0.5) / (p.matrix * p.matrix);
+            if (s.luma < threshold) ctx.fillRect(Math.floor(x), Math.floor(y), Math.ceil(x + cell) - Math.floor(x), Math.ceil(y + cell) - Math.floor(y));
+          }
+        }
+      }
+    }
+    check();
+    // Multiply output alpha by the ORIGINAL per-pixel alpha and the dissolve field.
+    // This preserves holes and antialiased contours, even with a solid paper background.
+    const output = ctx.getImageData(0, 0, width, height);
+    for (let y = 0; y < height; y++) {
+      if (y % 128 === 0) { check(); await yieldFrame(); }
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4 + 3;
+        output.data[i] = Math.round(output.data[i] * data[i] / 255 * maskAlpha(x, y, width, height, p, scale));
+      }
+    }
+    check();
+    ctx.putImageData(output, 0, 0);
+    return { width, height, milliseconds: Math.round(performance.now() - started) };
+  }
+  return { DEFAULTS, PRESETS, normalize, dimensions, bayerMatrix, noise, maskAlpha, render, Cancelled };
+});
+
+/* global PixelLab */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const standalone = window.parent === window;
+  const post = message => { if (!standalone) parent.postMessage({ pluginMessage: message }, '*'); };
+  const numeric = ['cell', 'contrast', 'brightness', 'gamma', 'threshold', 'matrix', 'angle',
+    'dissolve', 'feather', 'maskSize', 'seed', 'maxEdge'];
+  const booleans = ['invert', 'sourceColor', 'transparent', 'reverse'];
+  const strings = ['foreground', 'background', 'chars', 'mask'];
+  let effect = 'bayer';
+  let source = null;
+  let sourceInfo = null;
+  let selectionValid = false;
+  let hostReady = false;
+  let sourceBusy = false;
+  let busy = false;
+  let rendering = false;
+  let generation = 0;
+  let loadGeneration = 0;
+  let previewTimer;
+  let compare = false;
+  let lastOutput = null;
+  let applyTimeout;
+  let autoImported = false;
+  let lastSelection = null;
+
+  function status(message, kind) { $('status').textContent = message; $('status').dataset.kind = kind || 'info'; }
+  function updateButtons() {
+    $('fromSelection').disabled = standalone || !hostReady || !selectionValid || sourceBusy || busy;
+    $('upload').disabled = sourceBusy || busy;
+    $('demo').disabled = sourceBusy || busy;
+    $('export').disabled = !source || sourceBusy || busy || rendering;
+    const canApply = !standalone && hostReady && !!source && !sourceBusy && !busy && !rendering;
+    const replace = canReplace();
+    $('apply').disabled = !canApply;
+    $('apply').textContent = replace ? 'Update image' : 'Create layer';
+    $('apply').title = replace ? 'Applies the effect to the selected Figma layer. Undo with ⌘Z.' : 'Adds the effect as a new image layer.';
+    $('applyNew').hidden = !replace;
+    $('applyNew').disabled = !canApply;
+    $('compare').disabled = !source || busy || rendering;
+    $('settings').disabled = busy;
+  }
+  // In-place editing is only offered for layers the host reported as fill-replaceable.
+  function selectionHint() {
+    const m = lastSelection;
+    if (!m) return;
+    const isSource = selectionValid && sourceInfo && sourceInfo.sourceId === m.id;
+    $('selectionHint').textContent = isSource ? (canReplace() ? 'Editing this layer in place.' : 'This layer can’t be edited in place; a new layer will be created.')
+      : selectionValid ? 'Selected: ' + m.name + ' · click “Use selection” to import'
+        : m.count > 1 ? 'Multiple layers selected. Select just one.' : 'Select a single image, layer or frame in Figma.';
+  }
+  function canReplace() { return !!(sourceInfo && sourceInfo.sourceId && sourceInfo.replaceable); }
+  function options() {
+    const input = { effect };
+    for (const key of numeric) input[key] = Number($(key).value);
+    for (const key of booleans) input[key] = $(key).checked;
+    for (const key of strings) input[key] = $(key).value;
+    return PixelLab.normalize(input);
+  }
+  function labels() {
+    const p = options();
+    for (const key of ['cell', 'maskSize']) $(key + 'Value').textContent = p[key] + ' px';
+    for (const key of ['dissolve', 'feather', 'threshold']) $(key + 'Value').textContent = Math.round(p[key] * 100) + '%';
+    for (const key of ['gamma', 'contrast']) $(key + 'Value').textContent = p[key].toFixed(2);
+    $('brightnessValue').textContent = (p.brightness > 0 ? '+' : '') + p.brightness.toFixed(2);
+    $('angleValue').textContent = p.angle + '°';
+    $('foregroundHex').textContent = p.foreground;
+    $('backgroundHex').textContent = p.background;
+    $('foreground').disabled = p.sourceColor;
+    $('background').disabled = p.transparent;
+    $('asciiOptions').hidden = effect !== 'ascii';
+    $('bayerOptions').hidden = effect !== 'bayer';
+    $('halftoneOptions').hidden = effect !== 'halftone';
+    $('maskControls').hidden = p.mask === 'none';
+    $('noiseControls').hidden = p.mask !== 'noise';
+    $('maskBadge').hidden = p.mask === 'none';
+    for (const range of document.querySelectorAll('input[type=range]')) {
+      const share = (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min));
+      range.style.setProperty('--p', (share * 100).toFixed(1) + '%');
+    }
+    $('effectTag').textContent = effect === 'bayer' ? 'BAYER / ' + p.matrix + '×' + p.matrix : effect.toUpperCase();
+    for (const button of document.querySelectorAll('[data-effect]')) button.setAttribute('aria-pressed', String(button.dataset.effect === effect));
+    if (source) {
+      const d = PixelLab.dimensions(source.width, source.height, p.maxEdge);
+      $('outputStats').textContent = 'PNG ' + d.width + ' × ' + d.height;
+      $('resolutionLabel').textContent = d.width + ' × ' + d.height + ' px · PNG · transparency preserved';
+    }
+  }
+  function applySettings(input) {
+    const p = PixelLab.normalize(input);
+    effect = p.effect;
+    for (const key of numeric.concat(strings)) $(key).value = p[key];
+    for (const key of booleans) $(key).checked = p[key];
+    labels(); schedulePreview();
+  }
+  function canvasFor(asset, d) {
+    const canvas = document.createElement('canvas'); canvas.width = d.width; canvas.height = d.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(asset, 0, 0, d.width, d.height);
+    return canvas;
+  }
+  function showCanvas(canvas) {
+    const display = $('previewCanvas');
+    display.width = canvas.width; display.height = canvas.height;
+    display.getContext('2d').drawImage(canvas, 0, 0);
+  }
+  function schedulePreview() {
+    generation++;
+    clearTimeout(previewTimer);
+    rendering = !!source;
+    $('rendering').classList.toggle('active', rendering);
+    updateButtons();
+    previewTimer = setTimeout(renderPreview, 90);
+  }
+  async function renderPreview() {
+    if (!source) return;
+    const token = generation;
+    const p = options();
+    const asset = source;
+    try {
+      const outputDimensions = PixelLab.dimensions(asset.width, asset.height, p.maxEdge);
+      const d = PixelLab.dimensions(outputDimensions.width, outputDimensions.height, 820);
+      const input = canvasFor(asset, d);
+      const result = document.createElement('canvas');
+      const stats = await PixelLab.render(input, result, p, d.width / outputDimensions.width, () => token !== generation);
+      if (token !== generation) return;
+      lastOutput = result;
+      showCanvas(compare ? input : result);
+      $('previewStats').textContent = 'PREVIEW ' + d.width + ' × ' + d.height + ' / ' + stats.milliseconds + ' ms';
+      $('stageMark').textContent = (compare ? 'ORIGINAL' : p.effect.toUpperCase()) + ' · ' + sourceInfo.name;
+      status(canReplace() ? 'Ready. “Update image” replaces the selected layer’s image.' : 'Ready. Adjust settings or create the output.');
+    } catch (err) {
+      if (!(err instanceof PixelLab.Cancelled)) status('Preview: ' + err.message, 'error');
+    } finally {
+      if (token === generation) { rendering = false; $('rendering').classList.remove('active'); updateButtons(); }
+    }
+  }
+
+  function demoCanvas() {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 900;
+    const ctx = c.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, 1200, 900); bg.addColorStop(0, '#f1dbb0'); bg.addColorStop(1, '#8c9485');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 1200, 900);
+    ctx.strokeStyle = '#353e3433'; ctx.lineWidth = 1;
+    for (let x = 0; x < 1200; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 900); ctx.stroke(); }
+    for (let y = 0; y < 900; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1200, y); ctx.stroke(); }
+    const shadow = ctx.createRadialGradient(660, 732, 8, 660, 732, 285); shadow.addColorStop(0, '#0c1913aa'); shadow.addColorStop(1, '#263c2900');
+    ctx.save(); ctx.translate(660, 732); ctx.scale(1, 0.26); ctx.fillStyle = shadow; ctx.fillRect(-600, -800, 1200, 1600); ctx.restore();
+    const sphere = ctx.createRadialGradient(490, 300, 20, 645, 479, 333); sphere.addColorStop(0, '#ffe9b6'); sphere.addColorStop(0.28, '#e6ac73'); sphere.addColorStop(0.62, '#a56c49'); sphere.addColorStop(0.86, '#4b4b3a'); sphere.addColorStop(1, '#1c2d26');
+    ctx.beginPath(); ctx.arc(621, 453, 260, 0, Math.PI * 2); ctx.fillStyle = sphere; ctx.fill();
+    ctx.save(); ctx.translate(621, 453); ctx.rotate(-0.38); ctx.strokeStyle = '#222e28'; ctx.lineWidth = 22;
+    ctx.beginPath(); ctx.ellipse(0, 0, 393, 101, 0, 0, Math.PI); ctx.stroke();
+    ctx.strokeStyle = '#f4deb1'; ctx.lineWidth = 9; ctx.beginPath(); ctx.ellipse(0, 0, 393, 101, 0, 0, Math.PI); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#2f3e32'; ctx.font = 'bold 82px monospace'; ctx.fillText('ORBITAL', 68, 122);
+    ctx.font = '20px monospace'; ctx.fillText('STUDY 001 / LIGHT INTO PATTERN', 73, 162);
+    ctx.font = '18px monospace'; ctx.fillText('PIXEL LAB', 73, 829); ctx.fillText('40.7° N / 29.0° E', 891, 829);
+    ctx.beginPath(); ctx.arc(1022, 162, 24, 0, Math.PI * 2); ctx.fill();
+    return c;
+  }
+  function setSource(asset, info) {
+    source = asset; sourceInfo = info; compare = false; lastOutput = null;
+    $('compare').setAttribute('aria-pressed', 'false'); $('compare').textContent = 'Show original';
+    $('sourceName').textContent = info.name + ' · ' + asset.width + ' × ' + asset.height;
+    $('sourceName').title = $('sourceName').textContent;
+    $('sourceCard').dataset.kind = info.sourceId ? 'figma' : 'local';
+    selectionHint();
+    labels(); schedulePreview();
+  }
+  function decodeBlob(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Couldn’t read the image.'));
+      reader.onload = () => {
+        const image = new Image();
+        image.onload = () => {
+          if (!image.naturalWidth || image.naturalWidth * image.naturalHeight > 32000000) {
+            reject(new Error('Images can be at most 32 megapixels.')); return;
+          }
+          // Keep only a bounded raster in memory; release the original decoded image.
+          const d = PixelLab.dimensions(image.naturalWidth, image.naturalHeight, 2048);
+          const canvas = canvasFor(image, d);
+          image.src = ''; resolve(canvas);
+        };
+        image.onerror = () => reject(new Error('Couldn’t open the image. Choose a valid PNG, JPEG or WebP.'));
+        image.src = String(reader.result);
+      };
+      reader.readAsDataURL(blob);
+    });
+  }
+  async function loadBlob(blob, info) {
+    const token = ++loadGeneration;
+    sourceBusy = true; generation++; clearTimeout(previewTimer);
+    status('Loading image…'); updateButtons();
+    try {
+      if (blob.size > 20 * 1024 * 1024) throw new Error('Files can be at most 20 MB.');
+      const asset = await decodeBlob(blob);
+      if (token === loadGeneration) setSource(asset, info);
+    } catch (err) {
+      status(err.message, 'error');
+      // Cancelled old renders must not leave output buttons permanently disabled.
+      rendering = false; $('rendering').classList.remove('active');
+    } finally {
+      if (token === loadGeneration) { sourceBusy = false; updateButtons(); }
+    }
+  }
+  function pngBlob(canvas) {
+    return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Couldn’t create the PNG.')), 'image/png'));
+  }
+  function releaseBusy() {
+    clearTimeout(applyTimeout); busy = false; $('settings').disabled = false; labels(); updateButtons();
+  }
+  async function output(action, mode) {
+    if (!source || sourceBusy || busy || rendering) return;
+    busy = true; updateButtons(); generation++;
+    const p = options();
+    const info = Object.assign({}, sourceInfo);
+    status('Rendering full-resolution PNG…'); $('rendering').classList.add('active');
+    try {
+      const d = PixelLab.dimensions(source.width, source.height, p.maxEdge);
+      const input = canvasFor(source, d);
+      const canvas = document.createElement('canvas');
+      await PixelLab.render(input, canvas, p, 1);
+      const blob = await pngBlob(canvas);
+      if (action === 'export') {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a'); link.href = url;
+        const filename = info.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[^a-zA-Z0-9_\-]/g, '-').slice(0, 60) || 'image';
+        link.download = 'pixel-lab-' + p.effect + '-' + filename + '.png';
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        status('PNG downloaded · ' + d.width + ' × ' + d.height + ' px.');
+        releaseBusy();
+      } else {
+        if (standalone || !hostReady) throw new Error('Open the plugin in Figma to create layers.');
+        post({ type: 'apply', mode, bytes: new Uint8Array(await blob.arrayBuffer()), width: d.width, height: d.height,
+          effect: p.effect, name: info.name, sourceId: info.sourceId || null });
+        status(mode === 'replace' ? 'Updating selected image…' : 'Creating a new layer in Figma…');
+        // Never retry automatically: a delayed host response could otherwise create duplicates.
+        applyTimeout = setTimeout(() => {
+          status('Figma is taking a while. Check your layers; applying stays locked until Figma responds.', 'error');
+        }, 20000);
+      }
+    } catch (err) {
+      status(err.message, 'error'); releaseBusy();
+    } finally { $('rendering').classList.remove('active'); }
+  }
+
+  for (const [id, preset] of Object.entries(PixelLab.PRESETS)) {
+    const option = document.createElement('option'); option.value = id; option.textContent = preset.label; $('preset').appendChild(option);
+  }
+  $('preset').addEventListener('change', () => {
+    const preset = PixelLab.PRESETS[$('preset').value];
+    if (preset) { const edge = options().maxEdge; applySettings(Object.assign({}, preset.settings, { maxEdge: edge })); }
+  });
+  for (const key of numeric.concat(booleans, strings)) $(key).addEventListener('input', () => {
+    $('preset').value = 'custom'; labels(); schedulePreview();
+  });
+  $('chars').addEventListener('change', () => { $('chars').value = options().chars; });
+  $('seed').addEventListener('change', () => { $('seed').value = options().seed; });
+  for (const button of document.querySelectorAll('[data-effect]')) button.addEventListener('click', () => {
+    effect = button.dataset.effect; $('preset').value = 'custom'; labels(); schedulePreview();
+  });
+  $('reset').addEventListener('click', () => { $('preset').value = 'print'; applySettings(PixelLab.DEFAULTS); });
+  $('upload').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', async () => {
+    const file = $('file').files[0]; $('file').value = '';
+    if (!file) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) { status('Choose a PNG, JPEG or WebP file.', 'error'); return; }
+    await loadBlob(file, { name: file.name });
+  });
+  $('demo').addEventListener('click', () => { loadGeneration++; setSource(demoCanvas(), { name: 'Orbital study · demo' }); });
+  function importSelection() {
+    sourceBusy = true; status('Importing Figma selection…'); updateButtons(); post({ type: 'import-selection' });
+  }
+  $('fromSelection').addEventListener('click', importSelection);
+  $('compare').addEventListener('click', () => {
+    if (!source || !lastOutput) return;
+    compare = !compare; $('compare').setAttribute('aria-pressed', String(compare));
+    $('compare').textContent = compare ? 'Show effect' : 'Show original';
+    showCanvas(compare ? canvasFor(source, { width: lastOutput.width, height: lastOutput.height }) : lastOutput);
+    $('stageMark').textContent = (compare ? 'ORIGINAL' : effect.toUpperCase()) + ' · ' + sourceInfo.name;
+  });
+  $('export').addEventListener('click', () => output('export'));
+  $('apply').addEventListener('click', () => output('apply', canReplace() ? 'replace' : 'new'));
+  $('applyNew').addEventListener('click', () => output('apply', 'new'));
+  window.onmessage = async event => {
+    // Figma relays plugin messages through its own frames, so event.source is not reliably
+    // `parent`. Only well-formed pluginMessage payloads are handled; everything else is ignored.
+    if (standalone) return;
+    const message = event.data && event.data.pluginMessage;
+    if (!message || typeof message.type !== 'string') return;
+    if (message.type === 'selection') {
+      hostReady = true; selectionValid = message.valid === true; lastSelection = message;
+      selectionHint(); updateButtons();
+      // Opening the plugin with a layer selected edits that layer straight away.
+      if (!autoImported && selectionValid && !sourceBusy && !busy) { autoImported = true; importSelection(); }
+      autoImported = true;
+    } else if (message.type === 'image') {
+      await loadBlob(new Blob([new Uint8Array(message.bytes)], { type: 'image/png' }), {
+        name: message.name, sourceId: message.sourceId, replaceable: message.replaceable === true });
+    } else if (message.type === 'import-complete') {
+      // The image decoder owns its loading state after an image message.
+      if (!sourceBusy || !source || message.failed) { sourceBusy = false; updateButtons(); }
+    } else if (message.type === 'applied') {
+      status(message.mode === 'replace' ? 'Image updated. Press ⌘Z in Figma to undo.'
+        : 'New layer created. The original was kept.', 'success'); releaseBusy();
+    } else if (message.type === 'error') {
+      if (message.operation === 'import') sourceBusy = false;
+      if (message.operation === 'apply') releaseBusy();
+      status(message.message || 'Something went wrong.', 'error'); updateButtons();
+    }
+  };
+  if (standalone) {
+    $('hostLabel').textContent = 'BROWSER DEMO';
+    $('hostLabel').classList.add('standalone');
+    $('selectionHint').textContent = 'Browser demo: upload a file and download a PNG. Open in Figma to create layers.';
+  }
+  $('preset').value = 'print';
+  setSource(demoCanvas(), { name: 'Orbital study · demo' });
+  post({ type: 'ready' });
+})();
+</script>
+</body>
+</html>

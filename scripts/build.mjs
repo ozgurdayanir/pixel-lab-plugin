@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+const script = read('src/engine.js') + '\n' + read('src/ui.js');
+if (/<\/script/i.test(script)) throw new Error('Embedded script contains an HTML closing tag.');
+fs.writeFileSync(path.join(root, 'code.js'), '// Generated from src/code.js. Run npm run build after edits.\n' + read('src/code.js'));
+fs.writeFileSync(path.join(root, 'ui.html'), read('src/ui.template.html').replace('/* PIXEL_LAB_BUNDLE */', () => script));
+console.log('Built code.js and self-contained ui.html (no network / no runtime dependencies).');

@@ -20,7 +20,8 @@ const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
 assert.equal(new Set(ids).size, ids.length, 'Duplicate UI IDs');
 for (const match of read('src/ui.js').matchAll(/\$\('([A-Za-z][\w-]*)'\)/g)) assert.ok(ids.includes(match[1]), 'Missing UI element: ' + match[1]);
 assert.ok(!/<script[^>]+src=/i.test(html), 'UI must not require external scripts');
-assert.ok(!/https?:\/\//.test(script), 'Runtime must not depend on remote resources');
+// The SVG namespace URI is an identifier, not a request.
+assert.ok(!/https?:\/\//.test(script.split('http://www.w3.org/2000/svg').join('')), 'Runtime must not depend on remote resources');
 assert.ok(!/PIXEL_LAB_BUNDLE/.test(html));
 new vm.Script(read('code.js'), { filename: 'code.js' });
 new vm.Script(script, { filename: 'ui-bundle.js' });

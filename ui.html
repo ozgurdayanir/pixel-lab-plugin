@@ -84,12 +84,20 @@
 
     .field{margin-top:10px}
     .field-label{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--text-2)}
-    .field-label output{font:10px/16px var(--mono);color:var(--text);font-variant-numeric:tabular-nums}
+    .field-label .value-input{width:64px;height:20px;margin-right:-5px;padding:0 4px;border:1px solid transparent;border-radius:3px;background:transparent;text-align:right;font:10px/16px var(--mono);color:var(--text);font-variant-numeric:tabular-nums;cursor:text}
+    .field-label .value-input:hover{border-color:var(--line)}
+    .field-label .value-input:focus{border-color:var(--brand);outline:none;text-align:left}
     .field > select,.field > input[type=text]{margin-top:4px}
     .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     .check{display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer}
     .swatch-label{display:block;color:var(--text-2)}
     .swatch{display:flex;align-items:center;gap:8px;height:28px;margin-top:4px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r);color:var(--text);font:10px var(--mono);text-transform:uppercase}
+    .swatch:hover{border-color:var(--line-strong)}
+    .swatch:focus-within{border-color:var(--brand)}
+    .swatch .hex-input{flex:1;min-width:0;height:22px;padding:0;border:0;background:transparent;font:10px var(--mono);text-transform:uppercase;color:var(--text)}
+    .swatch .hex-input:hover{border-color:transparent}
+    .swatch .hex-input:focus{outline:none}
+    .swatch .hex-input:disabled{color:var(--text-3)}
 
     details.section > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;height:24px;cursor:pointer;margin:-2px 0}
     details.section > summary::-webkit-details-marker{display:none}
@@ -145,33 +153,34 @@
           <button id="demo" class="btn" title="Load the demo image">Demo</button>
         </div>
         <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-        <p class="hint" id="selectionHint">Select a single image, layer or frame in Figma.</p>
+        <p class="hint" id="selectionHint">Select an image, layer or frame in Figma.</p>
+        <button id="restore" class="btn" hidden style="width:100%;margin-top:8px" title="Puts back the layer’s fills from before Pixel Lab edited it">Restore original</button>
       </section>
 
       <section class="section">
         <div class="section-head"><h2>Effect</h2></div>
         <label for="preset" class="hidden">Preset</label><select id="preset"><option value="custom">Custom</option></select>
         <div class="segmented" role="group" aria-label="Effect type"><button data-effect="ascii" aria-pressed="false">ASCII</button><button data-effect="bayer" aria-pressed="true">Bayer</button><button data-effect="halftone" aria-pressed="false">Halftone</button></div>
-        <div class="field"><label for="cell" class="field-label">Cell size <output id="cellValue">5 px</output></label><input id="cell" type="range" min="2" max="48" step="1" value="5"></div>
+        <div class="field"><div class="field-label"><label for="cell">Cell size</label><input id="cellValue" class="value-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Cell size value" value="5 px"></div><input id="cell" type="range" min="2" max="48" step="1" value="5"></div>
         <div class="field" id="asciiOptions" hidden><label for="chars" class="field-label">Characters (dark to light)</label><input id="chars" type="text" maxlength="40" value="@%#*+=-:. " spellcheck="false"><p class="hint">2–40 ASCII characters. A trailing space renders the lightest tones.</p></div>
         <div class="field" id="bayerOptions"><label for="matrix" class="field-label">Bayer matrix</label><select id="matrix"><option value="2">2 × 2 · coarse</option><option value="4" selected>4 × 4 · balanced</option><option value="8">8 × 8 · fine</option></select></div>
-        <div class="field" id="halftoneOptions" hidden><label for="angle" class="field-label">Grid angle <output id="angleValue">45°</output></label><input id="angle" type="range" min="0" max="90" step="1" value="45"></div>
+        <div class="field" id="halftoneOptions" hidden><div class="field-label"><label for="angle">Grid angle</label><input id="angleValue" class="value-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Grid angle value" value="45°"></div><input id="angle" type="range" min="0" max="90" step="1" value="45"></div>
       </section>
 
       <section class="section">
         <div class="section-head"><h2>Tone</h2></div>
-        <div class="field" style="margin-top:0"><label for="contrast" class="field-label">Contrast <output id="contrastValue">1.15</output></label><input id="contrast" type="range" min="0.2" max="2.5" step="0.05" value="1.15"></div>
-        <div class="field"><label for="brightness" class="field-label">Brightness <output id="brightnessValue">0</output></label><input id="brightness" type="range" min="-0.5" max="0.5" step="0.01" value="0"></div>
-        <div class="field"><label for="gamma" class="field-label">Gamma <output id="gammaValue">1.00</output></label><input id="gamma" type="range" min="0.3" max="2.5" step="0.05" value="1"></div>
-        <div class="field"><label for="threshold" class="field-label">Ink density <output id="thresholdValue">50%</output></label><input id="threshold" type="range" min="0" max="1" step="0.01" value="0.5"></div>
+        <div class="field" style="margin-top:0"><div class="field-label"><label for="contrast">Contrast</label><input id="contrastValue" class="value-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Contrast value" value="1.15"></div><input id="contrast" type="range" min="0.2" max="2.5" step="0.05" value="1.15"></div>
+        <div class="field"><div class="field-label"><label for="brightness">Brightness</label><input id="brightnessValue" class="value-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Brightness value" value="0"></div><input id="brightness" type="range" min="-0.5" max="0.5" step="0.01" value="0"></div>
+        <div class="field"><div class="field-label"><label for="gamma">Gamma</label><input id="gammaValue" class="value-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Gamma value" value="1.00"></div><input id="gamma" type="range" min="0.3" max="2.5" step="0.05" value="1"></div>
+        <div class="field"><div class="field-label"><label for="threshold">Ink density</label><input id="thresholdValue" class="value-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Ink density value" value="50%"></div><input id="threshold" type="range" min="0" max="1" step="0.01" value="0.5"></div>
         <label class="check"><input id="invert" type="checkbox">Invert tones</label>
       </section>
 
       <details class="section" open>
         <summary><h2>Color</h2></summary>
         <div class="grid-2">
-          <label class="swatch-label">Ink<span class="swatch"><input id="foreground" type="color" value="#24211e"><span id="foregroundHex">#24211e</span></span></label>
-          <label class="swatch-label">Paper<span class="swatch"><input id="background" type="color" value="#f3ead7"><span id="backgroundHex">#f3ead7</span></span></label>
+          <div class="swatch-label"><span>Ink</span><span class="swatch"><input id="foreground" type="color" value="#24211e" aria-label="Ink color"><input id="foregroundHex" class="hex-input" type="text" maxlength="7" autocomplete="off" spellcheck="false" aria-label="Ink hex value" value="#24211e"></span></div>
+          <div class="swatch-label"><span>Paper</span><span class="swatch"><input id="background" type="color" value="#f3ead7" aria-label="Paper color"><input id="backgroundHex" class="hex-input" type="text" maxlength="7" autocomplete="off" spellcheck="false" aria-label="Paper hex value" value="#f3ead7"></span></div>
         </div>
         <label class="check"><input id="sourceColor" type="checkbox">Sample ink color from image</label>
         <label class="check"><input id="transparent" type="checkbox">Transparent paper</label>
@@ -181,9 +190,9 @@
         <summary><h2>Dissolve <span class="badge" id="maskBadge" hidden>ON</span></h2></summary>
         <label for="mask" class="hidden">Mask type</label><select id="mask"><option value="none">Off</option><option value="noise">Noise / pixel dust</option><option value="left">Wipe from left</option><option value="radial">Wipe from center</option></select>
         <div id="maskControls" hidden>
-          <div class="field"><label for="dissolve" class="field-label">Dissolve <output id="dissolveValue">0%</output></label><input id="dissolve" type="range" min="0" max="1" step="0.01" value="0"></div>
-          <div class="field"><label for="feather" class="field-label">Feather <output id="featherValue">4%</output></label><input id="feather" type="range" min="0" max="0.25" step="0.01" value="0.04"></div>
-          <div id="noiseControls"><div class="field"><label for="maskSize" class="field-label">Dust cell <output id="maskSizeValue">6 px</output></label><input id="maskSize" type="range" min="2" max="64" step="1" value="6"></div><div class="field"><label for="seed" class="field-label">Pattern seed</label><input id="seed" type="number" min="0" max="99999" step="1" value="42" style="margin-top:4px"></div></div>
+          <div class="field"><div class="field-label"><label for="dissolve">Dissolve</label><input id="dissolveValue" class="value-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Dissolve value" value="0%"></div><input id="dissolve" type="range" min="0" max="1" step="0.01" value="0"></div>
+          <div class="field"><div class="field-label"><label for="feather">Feather</label><input id="featherValue" class="value-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Feather value" value="4%"></div><input id="feather" type="range" min="0" max="0.25" step="0.01" value="0.04"></div>
+          <div id="noiseControls"><div class="field"><div class="field-label"><label for="maskSize">Dust cell</label><input id="maskSizeValue" class="value-input" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Dust cell value" value="6 px"></div><input id="maskSize" type="range" min="2" max="64" step="1" value="6"></div><div class="field"><label for="seed" class="field-label">Pattern seed</label><input id="seed" type="number" min="0" max="99999" step="1" value="42" style="margin-top:4px"></div></div>
           <label class="check"><input id="reverse" type="checkbox">Reverse direction</label>
         </div>
       </details>
@@ -191,7 +200,8 @@
       <details class="section">
         <summary><h2>Output</h2></summary>
         <div class="field" style="margin-top:0"><label for="maxEdge" class="field-label">Longest edge</label><select id="maxEdge" style="margin-top:4px"><option value="800">800 px · fast</option><option value="1200">1200 px</option><option value="1600" selected>1600 px · recommended</option><option value="2048">2048 px · maximum</option></select></div>
-        <p class="hint">Small sources are never upscaled. Figma layers keep the source’s canvas size.</p>
+        <div class="field"><label for="format" class="field-label">Format</label><select id="format" style="margin-top:4px"><option value="image" selected>Image · PNG fill</option><option value="vector">Vector · editable shapes and text</option></select></div>
+        <p class="hint" id="formatHint">Small sources are never upscaled. Figma layers keep the source’s canvas size.</p>
         <button id="reset" class="btn" style="width:100%;margin-top:10px">Reset settings</button>
       </details>
     </fieldset>
@@ -300,16 +310,9 @@
   const yieldFrame = () => new Promise(resolve => setTimeout(resolve, 0));
   class Cancelled extends Error { constructor() { super('Render cancelled'); this.name = 'Cancelled'; } }
 
-  /** Render at the exact supplied source size. scale maps output-pixel controls to preview size. */
-  async function render(source, target, rawOptions, scale, cancelled) {
-    const p = normalize(rawOptions);
-    const width = source.width;
-    const height = source.height;
-    if (width < 1 || height < 1 || width > 2048 || height > 2048) throw new Error('Images up to 2048 × 2048 px can be processed.');
-    const check = () => { if (cancelled && cancelled()) throw new Cancelled(); };
-    check();
-    const started = performance.now();
-    const data = source.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, width, height).data;
+  // Tone-adjusts the source once and returns a cell sampler shared by raster and vector output,
+  // so both describe exactly the same pattern.
+  function sampler(data, width, height, p) {
     const adjusted = new Uint8ClampedArray(data.length);
     const lookup = new Uint8ClampedArray(256);
     for (let i = 0; i < 256; i++) {
@@ -321,26 +324,40 @@
       adjusted[i] = lookup[data[i]]; adjusted[i + 1] = lookup[data[i + 1]];
       adjusted[i + 2] = lookup[data[i + 2]]; adjusted[i + 3] = data[i + 3];
     }
-    function sample(cx, cy, areaW, areaH) {
+    return function sample(cx, cy, areaW, areaH) {
       const x0 = clamp(Math.floor(cx - areaW / 2), 0, width - 1);
       const y0 = clamp(Math.floor(cy - areaH / 2), 0, height - 1);
       const x1 = clamp(Math.ceil(cx + areaW / 2), x0 + 1, width);
       const y1 = clamp(Math.ceil(cy + areaH / 2), y0 + 1, height);
       const stride = Math.max(1, Math.floor(Math.sqrt((x1 - x0) * (y1 - y0) / 64)));
-      let r = 0, g = 0, b = 0, alpha = 0;
+      let r = 0, g = 0, b = 0, alpha = 0, count = 0;
       for (let y = y0; y < y1; y += stride) for (let x = x0; x < x1; x += stride) {
         const i = (y * width + x) * 4;
         const a = adjusted[i + 3] / 255;
-        r += adjusted[i] * a; g += adjusted[i + 1] * a; b += adjusted[i + 2] * a; alpha += a;
+        r += adjusted[i] * a; g += adjusted[i + 1] * a; b += adjusted[i + 2] * a; alpha += a; count++;
       }
-      if (alpha === 0) return { luma: 1, color: p.foreground, empty: true };
+      if (alpha === 0) return { luma: 1, color: p.foreground, rgb: null, coverage: 0, empty: true };
       r /= alpha; g /= alpha; b /= alpha;
       let luma = (r * 0.2126 + g * 0.7152 + b * 0.0722) / 255;
       if (p.invert) luma = 1 - luma;
+      const rgb = [Math.round(r), Math.round(g), Math.round(b)];
       return { luma: clamp(luma + 0.5 - p.threshold, 0, 1),
-        color: p.sourceColor ? 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')' : p.foreground,
-        empty: false };
-    }
+        color: p.sourceColor ? 'rgb(' + rgb.join(',') + ')' : p.foreground,
+        rgb, coverage: alpha / count, empty: false };
+    };
+  }
+
+  /** Render at the exact supplied source size. scale maps output-pixel controls to preview size. */
+  async function render(source, target, rawOptions, scale, cancelled) {
+    const p = normalize(rawOptions);
+    const width = source.width;
+    const height = source.height;
+    if (width < 1 || height < 1 || width > 2048 || height > 2048) throw new Error('Images up to 2048 × 2048 px can be processed.');
+    const check = () => { if (cancelled && cancelled()) throw new Cancelled(); };
+    check();
+    const started = performance.now();
+    const data = source.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, width, height).data;
+    const sample = sampler(data, width, height, p);
     target.width = width; target.height = height;
     const ctx = target.getContext('2d', { willReadFrequently: true });
     ctx.clearRect(0, 0, width, height);
@@ -405,7 +422,140 @@
     ctx.putImageData(output, 0, 0);
     return { width, height, milliseconds: Math.round(performance.now() - started) };
   }
-  return { DEFAULTS, PRESETS, normalize, dimensions, bayerMatrix, noise, maskAlpha, render, Cancelled };
+  const MAX_VECTOR_SHAPES = 30000;
+  const MAX_VECTOR_CHARS = 60000;
+  const round = n => Math.round(n * 100) / 100;
+  const toHex = rgb => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+  // Sampled colors are quantized so vector output stays a manageable number of layers.
+  const quantize = rgb => toHex(rgb.map(v => Math.min(255, Math.round(v / 32) * 32)));
+  const escapeXml = text => text.replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', '\'': '&apos;' })[c]);
+
+  /**
+   * Describes the effect as vector geometry instead of pixels. The source is an ImageData-like
+   * { data, width, height } at output size. Cells are kept or dropped whole: partially transparent
+   * cells and dissolve edges are thresholded at 50%, because vectors have no per-pixel alpha.
+   */
+  function vectorize(image, rawOptions) {
+    const p = normalize(rawOptions);
+    const width = image.width, height = image.height;
+    if (!(width >= 1 && height >= 1 && width <= 2048 && height <= 2048)) throw new Error('Images up to 2048 × 2048 px can be processed.');
+    const sample = sampler(image.data, width, height, p);
+    const keep = (s, x, y) => !s.empty && s.coverage >= 0.5 && maskAlpha(x, y, width, height, p, 1) >= 0.5;
+    const colorOf = s => p.sourceColor ? quantize(s.rgb) : p.foreground;
+    const background = p.transparent ? null : p.background;
+    const cell = p.cell;
+    const tooDetailed = count => new Error('Too detailed for vector output (' + count + ' shapes, max ' + MAX_VECTOR_SHAPES +
+      '). Increase the cell size or reduce the longest edge.');
+    if (p.effect === 'ascii') {
+      const lineHeight = cell * 1.65;
+      const rows = Math.ceil(height / lineHeight), columns = Math.ceil(width / cell);
+      if (rows * columns > MAX_VECTOR_CHARS) throw tooDetailed(rows * columns);
+      const lines = [], runs = [];
+      for (let row = 0; row < rows; row++) {
+        let line = '';
+        const rowRuns = [];
+        for (let col = 0; col < columns; col++) {
+          const x = col * cell, y = row * lineHeight;
+          const s = sample(x + cell / 2, y + lineHeight / 2, cell, lineHeight);
+          let char = ' ';
+          if (keep(s, x + cell / 2, y + lineHeight / 2)) char = p.chars[Math.min(p.chars.length - 1, Math.floor(s.luma * p.chars.length))];
+          line += char;
+          if (p.sourceColor && char !== ' ') {
+            const color = colorOf(s), last = rowRuns[rowRuns.length - 1];
+            if (last && last.color === color && last.end === col) last.end = col + 1;
+            else rowRuns.push({ start: col, end: col + 1, color });
+          }
+        }
+        lines.push(line.replace(/ +$/, ''));
+        runs.push(rowRuns);
+      }
+      return { kind: 'text', effect: p.effect, width, height, background, color: p.foreground, cell, lineHeight,
+        columns, rows: lines, runs: p.sourceColor ? runs : null };
+    }
+    const layers = new Map();
+    let shapes = 0;
+    const add = (color, d) => {
+      if (++shapes > MAX_VECTOR_SHAPES) throw tooDetailed(shapes + '+');
+      const layer = layers.get(color);
+      if (layer) layer.push(d); else layers.set(color, [d]);
+    };
+    if (p.effect === 'halftone') {
+      const angle = p.angle * Math.PI / 180;
+      const cos = Math.cos(angle), sin = Math.sin(angle);
+      const corners = [[0, 0], [width, 0], [0, height], [width, height]].map(([x, y]) => [x * cos + y * sin, -x * sin + y * cos]);
+      const minX = Math.floor(Math.min(...corners.map(c => c[0])) / cell) - 1;
+      const maxX = Math.ceil(Math.max(...corners.map(c => c[0])) / cell) + 1;
+      const minY = Math.floor(Math.min(...corners.map(c => c[1])) / cell) - 1;
+      const maxY = Math.ceil(Math.max(...corners.map(c => c[1])) / cell) + 1;
+      for (let row = minY; row <= maxY; row++) for (let col = minX; col <= maxX; col++) {
+        const u = (col + 0.5) * cell, v = (row + 0.5) * cell;
+        const x = u * cos - v * sin, y = u * sin + v * cos;
+        if (x < -cell || y < -cell || x > width + cell || y > height + cell) continue;
+        const s = sample(x, y, cell, cell);
+        const radius = Math.sqrt(1 - s.luma) * cell * Math.SQRT1_2;
+        if (radius < 0.05 || !keep(s, x, y)) continue;
+        const r = round(radius);
+        add(colorOf(s), 'M' + round(x - radius) + ' ' + round(y) + 'a' + r + ' ' + r + ' 0 1 0 ' + round(radius * 2) + ' 0a' + r + ' ' + r + ' 0 1 0 ' + round(-radius * 2) + ' 0z');
+      }
+    } else {
+      const matrix = MATRICES[p.matrix];
+      const rows = Math.ceil(height / cell), columns = Math.ceil(width / cell);
+      for (let row = 0; row < rows; row++) {
+        let run = null;
+        const flush = () => {
+          if (!run) return;
+          const x0 = Math.floor(run.start * cell), x1 = Math.min(width, Math.ceil(run.end * cell));
+          const y0 = Math.floor(row * cell), y1 = Math.min(height, Math.ceil((row + 1) * cell));
+          add(run.color, 'M' + x0 + ' ' + y0 + 'h' + (x1 - x0) + 'v' + (y1 - y0) + 'h' + (x0 - x1) + 'z');
+          run = null;
+        };
+        for (let col = 0; col < columns; col++) {
+          const x = col * cell, y = row * cell;
+          const s = sample(x + cell / 2, y + cell / 2, cell, cell);
+          const threshold = (matrix[row % p.matrix][col % p.matrix] + 0.5) / (p.matrix * p.matrix);
+          if (s.luma < threshold && keep(s, x + cell / 2, y + cell / 2)) {
+            const color = colorOf(s);
+            if (run && run.color === color && run.end === col) run.end = col + 1;
+            else { flush(); run = { start: col, end: col + 1, color }; }
+          } else flush();
+        }
+        flush();
+      }
+    }
+    return { kind: 'shapes', effect: p.effect, width, height, background, shapes,
+      layers: Array.from(layers, ([color, parts]) => ({ color, d: parts.join('') })) };
+  }
+
+  /** Serializes a vectorize() result as a standalone SVG document. */
+  function toSvg(vector) {
+    const { width, height } = vector;
+    let body = vector.background ? '<rect width="' + width + '" height="' + height + '" fill="' + vector.background + '"/>' : '';
+    if (vector.kind === 'text') {
+      const size = round(vector.cell / 0.6);
+      body += '<g font-family="ui-monospace, Menlo, Consolas, monospace" font-weight="700" font-size="' + size +
+        '" fill="' + vector.color + '" xml:space="preserve" dominant-baseline="central">';
+      vector.rows.forEach((line, row) => {
+        if (!line.length) return;
+        const y = round((row + 0.5) * vector.lineHeight);
+        let content = escapeXml(line);
+        const runs = vector.runs && vector.runs[row];
+        if (runs) {
+          content = ''; let cursor = 0;
+          for (const run of runs) {
+            content += escapeXml(line.slice(cursor, run.start)) + '<tspan fill="' + run.color + '">' + escapeXml(line.slice(run.start, run.end)) + '</tspan>';
+            cursor = run.end;
+          }
+          content += escapeXml(line.slice(cursor));
+        }
+        body += '<text x="0" y="' + y + '" textLength="' + round(line.length * vector.cell) + '" lengthAdjust="spacing">' + content + '</text>';
+      });
+      body += '</g>';
+    } else {
+      for (const layer of vector.layers) body += '<path fill="' + layer.color + '" d="' + layer.d + '"/>';
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">' + body + '</svg>';
+  }
+  return { DEFAULTS, PRESETS, MAX_VECTOR_SHAPES, normalize, dimensions, bayerMatrix, noise, maskAlpha, render, vectorize, toSvg, Cancelled };
 });
 
 /* global PixelLab */
@@ -418,6 +568,14 @@
     'dissolve', 'feather', 'maskSize', 'seed', 'maxEdge'];
   const booleans = ['invert', 'sourceColor', 'transparent', 'reverse'];
   const strings = ['foreground', 'background', 'chars', 'mask'];
+  // Typed values next to each slider: how a value is shown and how typed text is read back.
+  const percent = { format: v => Math.round(v * 100) + '%', parse: n => n / 100, unit: 0.01 };
+  const valueFields = {
+    cell: { format: v => v + ' px' }, maskSize: { format: v => v + ' px' }, angle: { format: v => v + '°' },
+    dissolve: percent, feather: percent, threshold: percent,
+    contrast: { format: v => v.toFixed(2) }, gamma: { format: v => v.toFixed(2) },
+    brightness: { format: v => (v > 0 ? '+' : '') + v.toFixed(2) }
+  };
   let effect = 'bayer';
   let source = null;
   let sourceInfo = null;
@@ -436,31 +594,57 @@
   let lastSelection = null;
 
   function status(message, kind) { $('status').textContent = message; $('status').dataset.kind = kind || 'info'; }
+  const vectorMode = () => $('format').value === 'vector';
+  const itemCount = () => sourceInfo && sourceInfo.items ? sourceInfo.items.length : 1;
+  const plural = (n, one, many) => n === 1 ? one : n + ' ' + many;
   function updateButtons() {
     $('fromSelection').disabled = standalone || !hostReady || !selectionValid || sourceBusy || busy;
     $('upload').disabled = sourceBusy || busy;
     $('demo').disabled = sourceBusy || busy;
     $('export').disabled = !source || sourceBusy || busy || rendering;
+    $('export').textContent = vectorMode() ? 'Download SVG' : 'Download PNG';
     const canApply = !standalone && hostReady && !!source && !sourceBusy && !busy && !rendering;
-    const replace = canReplace();
+    const n = itemCount();
+    const replace = canReplace() && !vectorMode();
     $('apply').disabled = !canApply;
-    $('apply').textContent = replace ? 'Update image' : 'Create layer';
-    $('apply').title = replace ? 'Applies the effect to the selected Figma layer. Undo with ⌘Z.' : 'Adds the effect as a new image layer.';
+    $('apply').textContent = vectorMode() ? (n === 1 ? 'Create vector' : 'Create ' + n + ' vectors')
+      : replace ? (n === 1 ? 'Update image' : 'Update ' + n + ' layers')
+        : (n === 1 ? 'Create layer' : 'Create ' + n + ' layers');
+    $('apply').title = vectorMode() ? 'Adds the effect as editable vector layers next to the source.'
+      : replace ? 'Applies the effect to the selected Figma layers. You can edit it again or restore the original later.'
+        : 'Adds the effect as a new image layer.';
     $('applyNew').hidden = !replace;
+    $('applyNew').textContent = n === 1 ? 'New layer' : 'New layers';
     $('applyNew').disabled = !canApply;
+    const restorable = !!(sourceInfo && sourceInfo.items && sourceInfo.items.length === 1 && sourceInfo.items[0].restorable);
+    $('restore').hidden = !restorable;
+    $('restore').disabled = !canApply;
     $('compare').disabled = !source || busy || rendering;
     $('settings').disabled = busy;
   }
-  // In-place editing is only offered for layers the host reported as fill-replaceable.
+  const sameIds = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
   function selectionHint() {
     const m = lastSelection;
     if (!m) return;
-    const isSource = selectionValid && sourceInfo && sourceInfo.sourceId === m.id;
-    $('selectionHint').textContent = isSource ? (canReplace() ? 'Editing this layer in place.' : 'This layer can’t be edited in place; a new layer will be created.')
-      : selectionValid ? 'Selected: ' + m.name + ' · click “Use selection” to import'
-        : m.count > 1 ? 'Multiple layers selected. Select just one.' : 'Select a single image, layer or frame in Figma.';
+    const items = sourceInfo && sourceInfo.items;
+    const isSource = selectionValid && items && sameIds(items.map(i => i.sourceId), m.ids || []);
+    let text;
+    if (isSource && items.length > 1) {
+      const editable = items.filter(i => i.replaceable).length;
+      text = items.length + ' layers imported · ' + (editable === items.length ? 'all' : editable) + ' can be edited in place.';
+    } else if (isSource) {
+      text = items[0].edited ? 'Pixel Lab layer · editing from its original image.'
+        : canReplace() ? 'Editing this layer in place.' : 'This layer can’t be edited in place; a new layer will be created.';
+    } else if (selectionValid) {
+      text = (m.count > 1 ? m.count + ' layers selected' : 'Selected: ' + m.name) + ' · click “Use selection” to import';
+    } else {
+      text = m.count > m.max ? 'Select up to ' + m.max + ' layers at a time.' : 'Select an image, layer or frame in Figma.';
+    }
+    $('selectionHint').textContent = text;
   }
-  function canReplace() { return !!(sourceInfo && sourceInfo.sourceId && sourceInfo.replaceable); }
+  function canReplace() {
+    return !!(sourceInfo && sourceInfo.items && sourceInfo.items.some(i => i.replaceable));
+  }
   function options() {
     const input = { effect };
     for (const key of numeric) input[key] = Number($(key).value);
@@ -468,17 +652,14 @@
     for (const key of strings) input[key] = $(key).value;
     return PixelLab.normalize(input);
   }
+  function setValue(id, text) { if (document.activeElement !== $(id)) $(id).value = text; }
   function labels() {
     const p = options();
-    for (const key of ['cell', 'maskSize']) $(key + 'Value').textContent = p[key] + ' px';
-    for (const key of ['dissolve', 'feather', 'threshold']) $(key + 'Value').textContent = Math.round(p[key] * 100) + '%';
-    for (const key of ['gamma', 'contrast']) $(key + 'Value').textContent = p[key].toFixed(2);
-    $('brightnessValue').textContent = (p.brightness > 0 ? '+' : '') + p.brightness.toFixed(2);
-    $('angleValue').textContent = p.angle + '°';
-    $('foregroundHex').textContent = p.foreground;
-    $('backgroundHex').textContent = p.background;
-    $('foreground').disabled = p.sourceColor;
-    $('background').disabled = p.transparent;
+    for (const key of Object.keys(valueFields)) setValue(key + 'Value', valueFields[key].format(p[key]));
+    setValue('foregroundHex', p.foreground);
+    setValue('backgroundHex', p.background);
+    $('foreground').disabled = $('foregroundHex').disabled = p.sourceColor;
+    $('background').disabled = $('backgroundHex').disabled = p.transparent;
     $('asciiOptions').hidden = effect !== 'ascii';
     $('bayerOptions').hidden = effect !== 'bayer';
     $('halftoneOptions').hidden = effect !== 'halftone';
@@ -489,12 +670,17 @@
       const share = (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min));
       range.style.setProperty('--p', (share * 100).toFixed(1) + '%');
     }
-    $('effectTag').textContent = effect === 'bayer' ? 'BAYER / ' + p.matrix + '×' + p.matrix : effect.toUpperCase();
+    $('effectTag').textContent = (effect === 'bayer' ? 'BAYER / ' + p.matrix + '×' + p.matrix : effect.toUpperCase()) + (vectorMode() ? ' · VECTOR' : '');
     for (const button of document.querySelectorAll('[data-effect]')) button.setAttribute('aria-pressed', String(button.dataset.effect === effect));
+    $('formatHint').textContent = vectorMode()
+      ? (effect === 'ascii' ? 'ASCII becomes editable monospace text.' : 'Dots and pixels become vector shapes.') +
+        ' Dissolve and soft edges apply per cell. Always added as a new layer.'
+      : 'Small sources are never upscaled. Figma layers keep the source’s canvas size.';
     if (source) {
       const d = PixelLab.dimensions(source.width, source.height, p.maxEdge);
-      $('outputStats').textContent = 'PNG ' + d.width + ' × ' + d.height;
-      $('resolutionLabel').textContent = d.width + ' × ' + d.height + ' px · PNG · transparency preserved';
+      $('outputStats').textContent = (vectorMode() ? 'SVG ' : 'PNG ') + d.width + ' × ' + d.height;
+      $('resolutionLabel').textContent = vectorMode() ? d.width + ' × ' + d.height + ' px · vector'
+        : d.width + ' × ' + d.height + ' px · PNG · transparency preserved';
     }
   }
   function applySettings(input) {
@@ -502,8 +688,62 @@
     effect = p.effect;
     for (const key of numeric.concat(strings)) $(key).value = p[key];
     for (const key of booleans) $(key).checked = p[key];
+    if (input && ['image', 'vector'].includes(input.format)) $('format').value = input.format;
     labels(); schedulePreview();
   }
+
+  // Keyboard entry for slider values: type a number (units optional), Enter or Tab to commit,
+  // Escape to cancel, ↑/↓ to step and Shift+↑/↓ to step ×10.
+  function commitValue(key, raw) {
+    const range = $(key), field = valueFields[key];
+    const n = parseFloat(String(raw).replace(',', '.').replace(/[^0-9.+-]/g, ''));
+    if (Number.isFinite(n)) {
+      const min = Number(range.min), max = Number(range.max), step = Number(range.step) || 1;
+      let value = Math.min(max, Math.max(min, field.parse ? field.parse(n) : n));
+      value = Math.round((value - min) / step) * step + min;
+      const decimals = (String(range.step).split('.')[1] || '').length;
+      const next = String(Number(value.toFixed(decimals)));
+      if (next !== range.value) { range.value = next; range.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+    $(key + 'Value').value = field.format(options()[key]);
+  }
+  function nudgeValue(key, direction, large) {
+    const range = $(key);
+    const step = Number(range.step) || 1;
+    const unit = Math.max(step, valueFields[key].unit || step);
+    commitValue(key, (valueFields[key].parse ? Number(range.value) * 100 : Number(range.value)) +
+      direction * (large ? 10 : 1) * (valueFields[key].parse ? unit * 100 : unit));
+  }
+  for (const key of Object.keys(valueFields)) {
+    const input = $(key + 'Value');
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('change', () => commitValue(key, input.value));
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); commitValue(key, input.value); input.select(); }
+      else if (event.key === 'Escape') { event.preventDefault(); input.value = valueFields[key].format(options()[key]); input.blur(); }
+      else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        event.preventDefault(); nudgeValue(key, event.key === 'ArrowUp' ? 1 : -1, event.shiftKey); input.select();
+      }
+    });
+  }
+  function commitHex(key, raw) {
+    const match = String(raw).trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (match) {
+      const hex = '#' + (match[1].length === 3 ? match[1].replace(/./g, c => c + c) : match[1]).toLowerCase();
+      if (hex !== $(key).value) { $(key).value = hex; $(key).dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+    $(key + 'Hex').value = options()[key];
+  }
+  for (const key of ['foreground', 'background']) {
+    const input = $(key + 'Hex');
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('change', () => commitHex(key, input.value));
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); commitHex(key, input.value); input.select(); }
+      else if (event.key === 'Escape') { event.preventDefault(); input.value = options()[key]; input.blur(); }
+    });
+  }
+
   function canvasFor(asset, d) {
     const canvas = document.createElement('canvas'); canvas.width = d.width; canvas.height = d.height;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -539,7 +779,8 @@
       showCanvas(compare ? input : result);
       $('previewStats').textContent = 'PREVIEW ' + d.width + ' × ' + d.height + ' / ' + stats.milliseconds + ' ms';
       $('stageMark').textContent = (compare ? 'ORIGINAL' : p.effect.toUpperCase()) + ' · ' + sourceInfo.name;
-      status(canReplace() ? 'Ready. “Update image” replaces the selected layer’s image.' : 'Ready. Adjust settings or create the output.');
+      status(canReplace() && !vectorMode() ? 'Ready. “Update” replaces the image and keeps the original for later edits.'
+        : 'Ready. Adjust settings or create the output.');
     } catch (err) {
       if (!(err instanceof PixelLab.Cancelled)) status('Preview: ' + err.message, 'error');
     } finally {
@@ -573,9 +814,11 @@
     $('compare').setAttribute('aria-pressed', 'false'); $('compare').textContent = 'Show original';
     $('sourceName').textContent = info.name + ' · ' + asset.width + ' × ' + asset.height;
     $('sourceName').title = $('sourceName').textContent;
-    $('sourceCard').dataset.kind = info.sourceId ? 'figma' : 'local';
+    $('sourceCard').dataset.kind = info.items ? 'figma' : 'local';
     selectionHint();
-    labels(); schedulePreview();
+    // A Pixel Lab layer reopens with the settings it was made with.
+    if (info.settings) { $('preset').value = 'custom'; applySettings(info.settings); }
+    else { labels(); schedulePreview(); }
   }
   function decodeBlob(blob) {
     return new Promise((resolve, reject) => {
@@ -617,40 +860,68 @@
   function pngBlob(canvas) {
     return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Couldn’t create the PNG.')), 'image/png'));
   }
+  const bytesOf = async blob => new Uint8Array(await blob.arrayBuffer());
   function releaseBusy() {
     clearTimeout(applyTimeout); busy = false; $('settings').disabled = false; labels(); updateButtons();
+  }
+  function download(blob, info, p, extension) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a'); link.href = url;
+    const filename = info.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[^a-zA-Z0-9_\-]/g, '-').slice(0, 60) || 'image';
+    link.download = 'pixel-lab-' + p.effect + '-' + filename + '.' + extension;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  // Renders one source at output size as PNG bytes or vector geometry.
+  async function renderItem(asset, p, vector) {
+    const d = PixelLab.dimensions(asset.width, asset.height, p.maxEdge);
+    const input = canvasFor(asset, d);
+    if (vector) {
+      const image = input.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, d.width, d.height);
+      return { width: d.width, height: d.height, vector: PixelLab.vectorize(image, p) };
+    }
+    const canvas = document.createElement('canvas');
+    await PixelLab.render(input, canvas, p, 1);
+    return { width: d.width, height: d.height, canvas };
   }
   async function output(action, mode) {
     if (!source || sourceBusy || busy || rendering) return;
     busy = true; updateButtons(); generation++;
     const p = options();
+    const vector = vectorMode();
     const info = Object.assign({}, sourceInfo);
-    status('Rendering full-resolution PNG…'); $('rendering').classList.add('active');
+    status(vector ? 'Building vector output…' : 'Rendering full-resolution PNG…'); $('rendering').classList.add('active');
     try {
-      const d = PixelLab.dimensions(source.width, source.height, p.maxEdge);
-      const input = canvasFor(source, d);
-      const canvas = document.createElement('canvas');
-      await PixelLab.render(input, canvas, p, 1);
-      const blob = await pngBlob(canvas);
       if (action === 'export') {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a'); link.href = url;
-        const filename = info.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[^a-zA-Z0-9_\-]/g, '-').slice(0, 60) || 'image';
-        link.download = 'pixel-lab-' + p.effect + '-' + filename + '.png';
-        document.body.appendChild(link); link.click(); link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-        status('PNG downloaded · ' + d.width + ' × ' + d.height + ' px.');
+        const result = await renderItem(source, p, vector);
+        if (vector) download(new Blob([PixelLab.toSvg(result.vector)], { type: 'image/svg+xml' }), info, p, 'svg');
+        else download(await pngBlob(result.canvas), info, p, 'png');
+        status((vector ? 'SVG' : 'PNG') + ' downloaded · ' + result.width + ' × ' + result.height + ' px.');
         releaseBusy();
-      } else {
-        if (standalone || !hostReady) throw new Error('Open the plugin in Figma to create layers.');
-        post({ type: 'apply', mode, bytes: new Uint8Array(await blob.arrayBuffer()), width: d.width, height: d.height,
-          effect: p.effect, name: info.name, sourceId: info.sourceId || null });
-        status(mode === 'replace' ? 'Updating selected image…' : 'Creating a new layer in Figma…');
-        // Never retry automatically: a delayed host response could otherwise create duplicates.
-        applyTimeout = setTimeout(() => {
-          status('Figma is taking a while. Check your layers; applying stays locked until Figma responds.', 'error');
-        }, 20000);
+        return;
       }
+      if (standalone || !hostReady) throw new Error('Open the plugin in Figma to create layers.');
+      const list = info.items || [{ name: info.name, sourceId: null }];
+      const items = [];
+      for (let i = 0; i < list.length; i++) {
+        if (list.length > 1) status('Rendering ' + (i + 1) + ' of ' + list.length + '…');
+        const asset = i === 0 ? source : await decodeBlob(new Blob([list[i].bytes], { type: 'image/png' }));
+        const result = await renderItem(asset, p, vector);
+        const item = { name: list[i].name, sourceId: list[i].sourceId, width: result.width, height: result.height };
+        if (vector) item.vector = result.vector;
+        else item.bytes = await bytesOf(await pngBlob(result.canvas));
+        // Uploaded and demo images travel with the result so the new layer can be edited again.
+        if (!list[i].sourceId) item.sourceBytes = await bytesOf(await pngBlob(asset));
+        items.push(item);
+      }
+      post({ type: 'apply', mode: vector ? 'new' : mode, effect: p.effect,
+        settings: Object.assign({}, p, { format: vector ? 'vector' : 'image' }), items });
+      status(mode === 'replace' && !vector ? 'Updating ' + plural(items.length, 'selected image', 'images') + '…'
+        : 'Creating ' + plural(items.length, 'a new layer', 'new layers') + ' in Figma…');
+      // Never retry automatically: a delayed host response could otherwise create duplicates.
+      applyTimeout = setTimeout(() => {
+        status('Figma is taking a while. Check your layers; applying stays locked until Figma responds.', 'error');
+      }, 30000);
     } catch (err) {
       status(err.message, 'error'); releaseBusy();
     } finally { $('rendering').classList.remove('active'); }
@@ -666,12 +937,13 @@
   for (const key of numeric.concat(booleans, strings)) $(key).addEventListener('input', () => {
     $('preset').value = 'custom'; labels(); schedulePreview();
   });
+  $('format').addEventListener('change', () => { labels(); updateButtons(); });
   $('chars').addEventListener('change', () => { $('chars').value = options().chars; });
   $('seed').addEventListener('change', () => { $('seed').value = options().seed; });
   for (const button of document.querySelectorAll('[data-effect]')) button.addEventListener('click', () => {
     effect = button.dataset.effect; $('preset').value = 'custom'; labels(); schedulePreview();
   });
-  $('reset').addEventListener('click', () => { $('preset').value = 'print'; applySettings(PixelLab.DEFAULTS); });
+  $('reset').addEventListener('click', () => { $('preset').value = 'print'; $('format').value = 'image'; applySettings(PixelLab.DEFAULTS); });
   $('upload').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', async () => {
     const file = $('file').files[0]; $('file').value = '';
@@ -684,6 +956,12 @@
     sourceBusy = true; status('Importing Figma selection…'); updateButtons(); post({ type: 'import-selection' });
   }
   $('fromSelection').addEventListener('click', importSelection);
+  $('restore').addEventListener('click', () => {
+    const item = sourceInfo && sourceInfo.items && sourceInfo.items[0];
+    if (!item || busy) return;
+    busy = true; updateButtons(); status('Restoring the original…');
+    post({ type: 'restore', sourceId: item.sourceId });
+  });
   $('compare').addEventListener('click', () => {
     if (!source || !lastOutput) return;
     compare = !compare; $('compare').setAttribute('aria-pressed', String(compare));
@@ -703,28 +981,48 @@
     if (message.type === 'selection') {
       hostReady = true; selectionValid = message.valid === true; lastSelection = message;
       selectionHint(); updateButtons();
-      // Opening the plugin with a layer selected edits that layer straight away.
+      // Opening the plugin with layers selected edits them straight away.
       if (!autoImported && selectionValid && !sourceBusy && !busy) { autoImported = true; importSelection(); }
       autoImported = true;
-    } else if (message.type === 'image') {
-      await loadBlob(new Blob([new Uint8Array(message.bytes)], { type: 'image/png' }), {
-        name: message.name, sourceId: message.sourceId, replaceable: message.replaceable === true });
+    } else if (message.type === 'images' && Array.isArray(message.items) && message.items.length) {
+      const items = message.items.map((item, i) => ({ name: String(item.name), sourceId: item.sourceId,
+        replaceable: item.replaceable === true, restorable: item.restorable === true, edited: item.edited === true,
+        bytes: i === 0 ? null : new Uint8Array(item.bytes) }));
+      const first = message.items[0];
+      const settings = items.length === 1 && first.settings && typeof first.settings === 'object' ? first.settings : null;
+      await loadBlob(new Blob([new Uint8Array(first.bytes)], { type: 'image/png' }), {
+        name: items.length > 1 ? first.name + ' + ' + (items.length - 1) + ' more' : first.name, items, settings });
     } else if (message.type === 'import-complete') {
       // The image decoder owns its loading state after an image message.
       if (!sourceBusy || !source || message.failed) { sourceBusy = false; updateButtons(); }
     } else if (message.type === 'applied') {
-      status(message.mode === 'replace' ? 'Image updated. Press ⌘Z in Figma to undo.'
-        : 'New layer created. The original was kept.', 'success'); releaseBusy();
+      const parts = [];
+      if (message.replaced) parts.push(plural(message.replaced, 'Image', 'images') + ' updated');
+      if (message.created) parts.push(plural(message.created, (message.output === 'vector' ? 'vector' : 'new') + ' layer',
+        (message.output === 'vector' ? 'vector' : 'new') + ' layers') + ' created');
+      const text = parts.join(', ').replace(/^./, c => c.toUpperCase());
+      status(text + (message.replaced ? '. The original is kept: edit again or restore it any time.' : '. The original was kept.'), 'success');
+      // Edited layers now carry their source and settings; refresh their state from Figma.
+      if (Array.isArray(message.items) && sourceInfo && sourceInfo.items) {
+        for (const result of message.items) {
+          const item = sourceInfo.items.find(i => i.sourceId && i.sourceId === result.sourceId);
+          if (item && result.replaced) { item.edited = true; item.restorable = result.restorable === true; }
+        }
+        selectionHint();
+      }
+      releaseBusy();
+    } else if (message.type === 'restored') {
+      status('Original restored. Press ⌘Z in Figma to undo.', 'success'); releaseBusy(); importSelection();
     } else if (message.type === 'error') {
       if (message.operation === 'import') sourceBusy = false;
-      if (message.operation === 'apply') releaseBusy();
+      if (message.operation === 'apply' || message.operation === 'restore') releaseBusy();
       status(message.message || 'Something went wrong.', 'error'); updateButtons();
     }
   };
   if (standalone) {
     $('hostLabel').textContent = 'BROWSER DEMO';
     $('hostLabel').classList.add('standalone');
-    $('selectionHint').textContent = 'Browser demo: upload a file and download a PNG. Open in Figma to create layers.';
+    $('selectionHint').textContent = 'Browser demo: upload a file and download a PNG or SVG. Open in Figma to create layers.';
   }
   $('preset').value = 'print';
   setSource(demoCanvas(), { name: 'Orbital study · demo' });

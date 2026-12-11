@@ -61,3 +61,38 @@ test('all shipped presets normalize to valid settings', () => {
     assert.ok(['ascii', 'bayer', 'halftone'].includes(p.effect));
   }
 });
+function flat(width, height, value, alpha) {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < data.length; i += 4) { data[i] = data[i + 1] = data[i + 2] = value; data[i + 3] = alpha === undefined ? 255 : alpha; }
+  return { data, width, height };
+}
+test('vectorize merges Bayer runs, skips paper and transparent cells and honours dissolve', () => {
+  const base = { effect: 'bayer', cell: 10, contrast: 1, foreground: '#000000' };
+  const black = engine.vectorize(flat(100, 50, 0), base);
+  assert.equal(black.kind, 'shapes'); assert.equal(black.shapes, 5); assert.equal(black.layers.length, 1);
+  assert.equal(black.layers[0].d.split('M').length - 1, 5);
+  assert.equal(engine.vectorize(flat(100, 50, 255), base).shapes, 0);
+  assert.equal(engine.vectorize(flat(100, 50, 0, 0), base).shapes, 0);
+  assert.equal(engine.vectorize(flat(100, 50, 0), { ...base, mask: 'left', dissolve: 1 }).shapes, 0);
+  const half = engine.vectorize(flat(100, 50, 0), { ...base, mask: 'left', dissolve: 0.5, feather: 0 });
+  assert.ok(half.layers[0].d.startsWith('M50 0'));
+  assert.equal(engine.vectorize(flat(100, 50, 0), { ...base, transparent: true }).background, null);
+  assert.equal(black.background, engine.DEFAULTS.background);
+});
+test('vectorize produces halftone dots, quantized sampled colors and ASCII rows', () => {
+  const dots = engine.vectorize(flat(100, 100, 0), { effect: 'halftone', cell: 10, angle: 0 });
+  assert.ok(dots.shapes >= 100); assert.ok(/^M-?[\d.]+ -?[\d.]+a/.test(dots.layers[0].d));
+  const colored = engine.vectorize(flat(60, 60, 100), { effect: 'bayer', cell: 6, sourceColor: true, invert: true });
+  assert.ok(colored.layers.every(l => /^#[0-9a-f]{6}$/.test(l.color)));
+  const ascii = engine.vectorize(flat(100, 66, 0), { effect: 'ascii', cell: 10, chars: '@. ' });
+  assert.equal(ascii.kind, 'text'); assert.equal(ascii.rows.length, 4); assert.equal(ascii.rows[0], '@'.repeat(10));
+  assert.equal(ascii.runs, null);
+  assert.equal(engine.vectorize(flat(100, 66, 255), { effect: 'ascii', cell: 10, chars: '@. ' }).rows[0], '');
+});
+test('vectorize refuses overly detailed output and SVG export is well formed', () => {
+  assert.throws(() => engine.vectorize(flat(2000, 2000, 0), { effect: 'halftone', cell: 2 }), /Too detailed/);
+  const svg = engine.toSvg(engine.vectorize(flat(40, 40, 0), { effect: 'ascii', cell: 10, chars: '<&' }));
+  assert.ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"'));
+  assert.ok(svg.includes('&lt;') && !svg.includes('<<'));
+  assert.ok(engine.toSvg(engine.vectorize(flat(40, 40, 0), { effect: 'bayer', cell: 10 })).includes('<path fill="#24211e"'));
+});

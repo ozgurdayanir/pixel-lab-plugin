@@ -8,6 +8,14 @@
     'dissolve', 'feather', 'maskSize', 'seed', 'maxEdge'];
   const booleans = ['invert', 'sourceColor', 'transparent', 'reverse'];
   const strings = ['foreground', 'background', 'chars', 'mask'];
+  // Typed values next to each slider: how a value is shown and how typed text is read back.
+  const percent = { format: v => Math.round(v * 100) + '%', parse: n => n / 100, unit: 0.01 };
+  const valueFields = {
+    cell: { format: v => v + ' px' }, maskSize: { format: v => v + ' px' }, angle: { format: v => v + '°' },
+    dissolve: percent, feather: percent, threshold: percent,
+    contrast: { format: v => v.toFixed(2) }, gamma: { format: v => v.toFixed(2) },
+    brightness: { format: v => (v > 0 ? '+' : '') + v.toFixed(2) }
+  };
   let effect = 'bayer';
   let source = null;
   let sourceInfo = null;
@@ -26,31 +34,57 @@
   let lastSelection = null;
 
   function status(message, kind) { $('status').textContent = message; $('status').dataset.kind = kind || 'info'; }
+  const vectorMode = () => $('format').value === 'vector';
+  const itemCount = () => sourceInfo && sourceInfo.items ? sourceInfo.items.length : 1;
+  const plural = (n, one, many) => n === 1 ? one : n + ' ' + many;
   function updateButtons() {
     $('fromSelection').disabled = standalone || !hostReady || !selectionValid || sourceBusy || busy;
     $('upload').disabled = sourceBusy || busy;
     $('demo').disabled = sourceBusy || busy;
     $('export').disabled = !source || sourceBusy || busy || rendering;
+    $('export').textContent = vectorMode() ? 'Download SVG' : 'Download PNG';
     const canApply = !standalone && hostReady && !!source && !sourceBusy && !busy && !rendering;
-    const replace = canReplace();
+    const n = itemCount();
+    const replace = canReplace() && !vectorMode();
     $('apply').disabled = !canApply;
-    $('apply').textContent = replace ? 'Update image' : 'Create layer';
-    $('apply').title = replace ? 'Applies the effect to the selected Figma layer. Undo with ⌘Z.' : 'Adds the effect as a new image layer.';
+    $('apply').textContent = vectorMode() ? (n === 1 ? 'Create vector' : 'Create ' + n + ' vectors')
+      : replace ? (n === 1 ? 'Update image' : 'Update ' + n + ' layers')
+        : (n === 1 ? 'Create layer' : 'Create ' + n + ' layers');
+    $('apply').title = vectorMode() ? 'Adds the effect as editable vector layers next to the source.'
+      : replace ? 'Applies the effect to the selected Figma layers. You can edit it again or restore the original later.'
+        : 'Adds the effect as a new image layer.';
     $('applyNew').hidden = !replace;
+    $('applyNew').textContent = n === 1 ? 'New layer' : 'New layers';
     $('applyNew').disabled = !canApply;
+    const restorable = !!(sourceInfo && sourceInfo.items && sourceInfo.items.length === 1 && sourceInfo.items[0].restorable);
+    $('restore').hidden = !restorable;
+    $('restore').disabled = !canApply;
     $('compare').disabled = !source || busy || rendering;
     $('settings').disabled = busy;
   }
-  // In-place editing is only offered for layers the host reported as fill-replaceable.
+  const sameIds = (a, b) => a.length === b.length && a.every((id, i) => id === b[i]);
   function selectionHint() {
     const m = lastSelection;
     if (!m) return;
-    const isSource = selectionValid && sourceInfo && sourceInfo.sourceId === m.id;
-    $('selectionHint').textContent = isSource ? (canReplace() ? 'Editing this layer in place.' : 'This layer can’t be edited in place; a new layer will be created.')
-      : selectionValid ? 'Selected: ' + m.name + ' · click “Use selection” to import'
-        : m.count > 1 ? 'Multiple layers selected. Select just one.' : 'Select a single image, layer or frame in Figma.';
+    const items = sourceInfo && sourceInfo.items;
+    const isSource = selectionValid && items && sameIds(items.map(i => i.sourceId), m.ids || []);
+    let text;
+    if (isSource && items.length > 1) {
+      const editable = items.filter(i => i.replaceable).length;
+      text = items.length + ' layers imported · ' + (editable === items.length ? 'all' : editable) + ' can be edited in place.';
+    } else if (isSource) {
+      text = items[0].edited ? 'Pixel Lab layer · editing from its original image.'
+        : canReplace() ? 'Editing this layer in place.' : 'This layer can’t be edited in place; a new layer will be created.';
+    } else if (selectionValid) {
+      text = (m.count > 1 ? m.count + ' layers selected' : 'Selected: ' + m.name) + ' · click “Use selection” to import';
+    } else {
+      text = m.count > m.max ? 'Select up to ' + m.max + ' layers at a time.' : 'Select an image, layer or frame in Figma.';
+    }
+    $('selectionHint').textContent = text;
   }
-  function canReplace() { return !!(sourceInfo && sourceInfo.sourceId && sourceInfo.replaceable); }
+  function canReplace() {
+    return !!(sourceInfo && sourceInfo.items && sourceInfo.items.some(i => i.replaceable));
+  }
   function options() {
     const input = { effect };
     for (const key of numeric) input[key] = Number($(key).value);
@@ -58,17 +92,14 @@
     for (const key of strings) input[key] = $(key).value;
     return PixelLab.normalize(input);
   }
+  function setValue(id, text) { if (document.activeElement !== $(id)) $(id).value = text; }
   function labels() {
     const p = options();
-    for (const key of ['cell', 'maskSize']) $(key + 'Value').textContent = p[key] + ' px';
-    for (const key of ['dissolve', 'feather', 'threshold']) $(key + 'Value').textContent = Math.round(p[key] * 100) + '%';
-    for (const key of ['gamma', 'contrast']) $(key + 'Value').textContent = p[key].toFixed(2);
-    $('brightnessValue').textContent = (p.brightness > 0 ? '+' : '') + p.brightness.toFixed(2);
-    $('angleValue').textContent = p.angle + '°';
-    $('foregroundHex').textContent = p.foreground;
-    $('backgroundHex').textContent = p.background;
-    $('foreground').disabled = p.sourceColor;
-    $('background').disabled = p.transparent;
+    for (const key of Object.keys(valueFields)) setValue(key + 'Value', valueFields[key].format(p[key]));
+    setValue('foregroundHex', p.foreground);
+    setValue('backgroundHex', p.background);
+    $('foreground').disabled = $('foregroundHex').disabled = p.sourceColor;
+    $('background').disabled = $('backgroundHex').disabled = p.transparent;
     $('asciiOptions').hidden = effect !== 'ascii';
     $('bayerOptions').hidden = effect !== 'bayer';
     $('halftoneOptions').hidden = effect !== 'halftone';
@@ -79,12 +110,17 @@
       const share = (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min));
       range.style.setProperty('--p', (share * 100).toFixed(1) + '%');
     }
-    $('effectTag').textContent = effect === 'bayer' ? 'BAYER / ' + p.matrix + '×' + p.matrix : effect.toUpperCase();
+    $('effectTag').textContent = (effect === 'bayer' ? 'BAYER / ' + p.matrix + '×' + p.matrix : effect.toUpperCase()) + (vectorMode() ? ' · VECTOR' : '');
     for (const button of document.querySelectorAll('[data-effect]')) button.setAttribute('aria-pressed', String(button.dataset.effect === effect));
+    $('formatHint').textContent = vectorMode()
+      ? (effect === 'ascii' ? 'ASCII becomes editable monospace text.' : 'Dots and pixels become vector shapes.') +
+        ' Dissolve and soft edges apply per cell. Always added as a new layer.'
+      : 'Small sources are never upscaled. Figma layers keep the source’s canvas size.';
     if (source) {
       const d = PixelLab.dimensions(source.width, source.height, p.maxEdge);
-      $('outputStats').textContent = 'PNG ' + d.width + ' × ' + d.height;
-      $('resolutionLabel').textContent = d.width + ' × ' + d.height + ' px · PNG · transparency preserved';
+      $('outputStats').textContent = (vectorMode() ? 'SVG ' : 'PNG ') + d.width + ' × ' + d.height;
+      $('resolutionLabel').textContent = vectorMode() ? d.width + ' × ' + d.height + ' px · vector'
+        : d.width + ' × ' + d.height + ' px · PNG · transparency preserved';
     }
   }
   function applySettings(input) {
@@ -92,8 +128,62 @@
     effect = p.effect;
     for (const key of numeric.concat(strings)) $(key).value = p[key];
     for (const key of booleans) $(key).checked = p[key];
+    if (input && ['image', 'vector'].includes(input.format)) $('format').value = input.format;
     labels(); schedulePreview();
   }
+
+  // Keyboard entry for slider values: type a number (units optional), Enter or Tab to commit,
+  // Escape to cancel, ↑/↓ to step and Shift+↑/↓ to step ×10.
+  function commitValue(key, raw) {
+    const range = $(key), field = valueFields[key];
+    const n = parseFloat(String(raw).replace(',', '.').replace(/[^0-9.+-]/g, ''));
+    if (Number.isFinite(n)) {
+      const min = Number(range.min), max = Number(range.max), step = Number(range.step) || 1;
+      let value = Math.min(max, Math.max(min, field.parse ? field.parse(n) : n));
+      value = Math.round((value - min) / step) * step + min;
+      const decimals = (String(range.step).split('.')[1] || '').length;
+      const next = String(Number(value.toFixed(decimals)));
+      if (next !== range.value) { range.value = next; range.dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+    $(key + 'Value').value = field.format(options()[key]);
+  }
+  function nudgeValue(key, direction, large) {
+    const range = $(key);
+    const step = Number(range.step) || 1;
+    const unit = Math.max(step, valueFields[key].unit || step);
+    commitValue(key, (valueFields[key].parse ? Number(range.value) * 100 : Number(range.value)) +
+      direction * (large ? 10 : 1) * (valueFields[key].parse ? unit * 100 : unit));
+  }
+  for (const key of Object.keys(valueFields)) {
+    const input = $(key + 'Value');
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('change', () => commitValue(key, input.value));
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); commitValue(key, input.value); input.select(); }
+      else if (event.key === 'Escape') { event.preventDefault(); input.value = valueFields[key].format(options()[key]); input.blur(); }
+      else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        event.preventDefault(); nudgeValue(key, event.key === 'ArrowUp' ? 1 : -1, event.shiftKey); input.select();
+      }
+    });
+  }
+  function commitHex(key, raw) {
+    const match = String(raw).trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (match) {
+      const hex = '#' + (match[1].length === 3 ? match[1].replace(/./g, c => c + c) : match[1]).toLowerCase();
+      if (hex !== $(key).value) { $(key).value = hex; $(key).dispatchEvent(new Event('input', { bubbles: true })); }
+    }
+    $(key + 'Hex').value = options()[key];
+  }
+  for (const key of ['foreground', 'background']) {
+    const input = $(key + 'Hex');
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('change', () => commitHex(key, input.value));
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); commitHex(key, input.value); input.select(); }
+      else if (event.key === 'Escape') { event.preventDefault(); input.value = options()[key]; input.blur(); }
+    });
+  }
+
   function canvasFor(asset, d) {
     const canvas = document.createElement('canvas'); canvas.width = d.width; canvas.height = d.height;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -129,7 +219,8 @@
       showCanvas(compare ? input : result);
       $('previewStats').textContent = 'PREVIEW ' + d.width + ' × ' + d.height + ' / ' + stats.milliseconds + ' ms';
       $('stageMark').textContent = (compare ? 'ORIGINAL' : p.effect.toUpperCase()) + ' · ' + sourceInfo.name;
-      status(canReplace() ? 'Ready. “Update image” replaces the selected layer’s image.' : 'Ready. Adjust settings or create the output.');
+      status(canReplace() && !vectorMode() ? 'Ready. “Update” replaces the image and keeps the original for later edits.'
+        : 'Ready. Adjust settings or create the output.');
     } catch (err) {
       if (!(err instanceof PixelLab.Cancelled)) status('Preview: ' + err.message, 'error');
     } finally {
@@ -163,9 +254,11 @@
     $('compare').setAttribute('aria-pressed', 'false'); $('compare').textContent = 'Show original';
     $('sourceName').textContent = info.name + ' · ' + asset.width + ' × ' + asset.height;
     $('sourceName').title = $('sourceName').textContent;
-    $('sourceCard').dataset.kind = info.sourceId ? 'figma' : 'local';
+    $('sourceCard').dataset.kind = info.items ? 'figma' : 'local';
     selectionHint();
-    labels(); schedulePreview();
+    // A Pixel Lab layer reopens with the settings it was made with.
+    if (info.settings) { $('preset').value = 'custom'; applySettings(info.settings); }
+    else { labels(); schedulePreview(); }
   }
   function decodeBlob(blob) {
     return new Promise((resolve, reject) => {
@@ -207,40 +300,68 @@
   function pngBlob(canvas) {
     return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Couldn’t create the PNG.')), 'image/png'));
   }
+  const bytesOf = async blob => new Uint8Array(await blob.arrayBuffer());
   function releaseBusy() {
     clearTimeout(applyTimeout); busy = false; $('settings').disabled = false; labels(); updateButtons();
+  }
+  function download(blob, info, p, extension) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a'); link.href = url;
+    const filename = info.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[^a-zA-Z0-9_\-]/g, '-').slice(0, 60) || 'image';
+    link.download = 'pixel-lab-' + p.effect + '-' + filename + '.' + extension;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  // Renders one source at output size as PNG bytes or vector geometry.
+  async function renderItem(asset, p, vector) {
+    const d = PixelLab.dimensions(asset.width, asset.height, p.maxEdge);
+    const input = canvasFor(asset, d);
+    if (vector) {
+      const image = input.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, d.width, d.height);
+      return { width: d.width, height: d.height, vector: PixelLab.vectorize(image, p) };
+    }
+    const canvas = document.createElement('canvas');
+    await PixelLab.render(input, canvas, p, 1);
+    return { width: d.width, height: d.height, canvas };
   }
   async function output(action, mode) {
     if (!source || sourceBusy || busy || rendering) return;
     busy = true; updateButtons(); generation++;
     const p = options();
+    const vector = vectorMode();
     const info = Object.assign({}, sourceInfo);
-    status('Rendering full-resolution PNG…'); $('rendering').classList.add('active');
+    status(vector ? 'Building vector output…' : 'Rendering full-resolution PNG…'); $('rendering').classList.add('active');
     try {
-      const d = PixelLab.dimensions(source.width, source.height, p.maxEdge);
-      const input = canvasFor(source, d);
-      const canvas = document.createElement('canvas');
-      await PixelLab.render(input, canvas, p, 1);
-      const blob = await pngBlob(canvas);
       if (action === 'export') {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a'); link.href = url;
-        const filename = info.name.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[^a-zA-Z0-9_\-]/g, '-').slice(0, 60) || 'image';
-        link.download = 'pixel-lab-' + p.effect + '-' + filename + '.png';
-        document.body.appendChild(link); link.click(); link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 60000);
-        status('PNG downloaded · ' + d.width + ' × ' + d.height + ' px.');
+        const result = await renderItem(source, p, vector);
+        if (vector) download(new Blob([PixelLab.toSvg(result.vector)], { type: 'image/svg+xml' }), info, p, 'svg');
+        else download(await pngBlob(result.canvas), info, p, 'png');
+        status((vector ? 'SVG' : 'PNG') + ' downloaded · ' + result.width + ' × ' + result.height + ' px.');
         releaseBusy();
-      } else {
-        if (standalone || !hostReady) throw new Error('Open the plugin in Figma to create layers.');
-        post({ type: 'apply', mode, bytes: new Uint8Array(await blob.arrayBuffer()), width: d.width, height: d.height,
-          effect: p.effect, name: info.name, sourceId: info.sourceId || null });
-        status(mode === 'replace' ? 'Updating selected image…' : 'Creating a new layer in Figma…');
-        // Never retry automatically: a delayed host response could otherwise create duplicates.
-        applyTimeout = setTimeout(() => {
-          status('Figma is taking a while. Check your layers; applying stays locked until Figma responds.', 'error');
-        }, 20000);
+        return;
       }
+      if (standalone || !hostReady) throw new Error('Open the plugin in Figma to create layers.');
+      const list = info.items || [{ name: info.name, sourceId: null }];
+      const items = [];
+      for (let i = 0; i < list.length; i++) {
+        if (list.length > 1) status('Rendering ' + (i + 1) + ' of ' + list.length + '…');
+        const asset = i === 0 ? source : await decodeBlob(new Blob([list[i].bytes], { type: 'image/png' }));
+        const result = await renderItem(asset, p, vector);
+        const item = { name: list[i].name, sourceId: list[i].sourceId, width: result.width, height: result.height };
+        if (vector) item.vector = result.vector;
+        else item.bytes = await bytesOf(await pngBlob(result.canvas));
+        // Uploaded and demo images travel with the result so the new layer can be edited again.
+        if (!list[i].sourceId) item.sourceBytes = await bytesOf(await pngBlob(asset));
+        items.push(item);
+      }
+      post({ type: 'apply', mode: vector ? 'new' : mode, effect: p.effect,
+        settings: Object.assign({}, p, { format: vector ? 'vector' : 'image' }), items });
+      status(mode === 'replace' && !vector ? 'Updating ' + plural(items.length, 'selected image', 'images') + '…'
+        : 'Creating ' + plural(items.length, 'a new layer', 'new layers') + ' in Figma…');
+      // Never retry automatically: a delayed host response could otherwise create duplicates.
+      applyTimeout = setTimeout(() => {
+        status('Figma is taking a while. Check your layers; applying stays locked until Figma responds.', 'error');
+      }, 30000);
     } catch (err) {
       status(err.message, 'error'); releaseBusy();
     } finally { $('rendering').classList.remove('active'); }
@@ -256,12 +377,13 @@
   for (const key of numeric.concat(booleans, strings)) $(key).addEventListener('input', () => {
     $('preset').value = 'custom'; labels(); schedulePreview();
   });
+  $('format').addEventListener('change', () => { labels(); updateButtons(); });
   $('chars').addEventListener('change', () => { $('chars').value = options().chars; });
   $('seed').addEventListener('change', () => { $('seed').value = options().seed; });
   for (const button of document.querySelectorAll('[data-effect]')) button.addEventListener('click', () => {
     effect = button.dataset.effect; $('preset').value = 'custom'; labels(); schedulePreview();
   });
-  $('reset').addEventListener('click', () => { $('preset').value = 'print'; applySettings(PixelLab.DEFAULTS); });
+  $('reset').addEventListener('click', () => { $('preset').value = 'print'; $('format').value = 'image'; applySettings(PixelLab.DEFAULTS); });
   $('upload').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', async () => {
     const file = $('file').files[0]; $('file').value = '';
@@ -274,6 +396,12 @@
     sourceBusy = true; status('Importing Figma selection…'); updateButtons(); post({ type: 'import-selection' });
   }
   $('fromSelection').addEventListener('click', importSelection);
+  $('restore').addEventListener('click', () => {
+    const item = sourceInfo && sourceInfo.items && sourceInfo.items[0];
+    if (!item || busy) return;
+    busy = true; updateButtons(); status('Restoring the original…');
+    post({ type: 'restore', sourceId: item.sourceId });
+  });
   $('compare').addEventListener('click', () => {
     if (!source || !lastOutput) return;
     compare = !compare; $('compare').setAttribute('aria-pressed', String(compare));
@@ -293,28 +421,48 @@
     if (message.type === 'selection') {
       hostReady = true; selectionValid = message.valid === true; lastSelection = message;
       selectionHint(); updateButtons();
-      // Opening the plugin with a layer selected edits that layer straight away.
+      // Opening the plugin with layers selected edits them straight away.
       if (!autoImported && selectionValid && !sourceBusy && !busy) { autoImported = true; importSelection(); }
       autoImported = true;
-    } else if (message.type === 'image') {
-      await loadBlob(new Blob([new Uint8Array(message.bytes)], { type: 'image/png' }), {
-        name: message.name, sourceId: message.sourceId, replaceable: message.replaceable === true });
+    } else if (message.type === 'images' && Array.isArray(message.items) && message.items.length) {
+      const items = message.items.map((item, i) => ({ name: String(item.name), sourceId: item.sourceId,
+        replaceable: item.replaceable === true, restorable: item.restorable === true, edited: item.edited === true,
+        bytes: i === 0 ? null : new Uint8Array(item.bytes) }));
+      const first = message.items[0];
+      const settings = items.length === 1 && first.settings && typeof first.settings === 'object' ? first.settings : null;
+      await loadBlob(new Blob([new Uint8Array(first.bytes)], { type: 'image/png' }), {
+        name: items.length > 1 ? first.name + ' + ' + (items.length - 1) + ' more' : first.name, items, settings });
     } else if (message.type === 'import-complete') {
       // The image decoder owns its loading state after an image message.
       if (!sourceBusy || !source || message.failed) { sourceBusy = false; updateButtons(); }
     } else if (message.type === 'applied') {
-      status(message.mode === 'replace' ? 'Image updated. Press ⌘Z in Figma to undo.'
-        : 'New layer created. The original was kept.', 'success'); releaseBusy();
+      const parts = [];
+      if (message.replaced) parts.push(plural(message.replaced, 'Image', 'images') + ' updated');
+      if (message.created) parts.push(plural(message.created, (message.output === 'vector' ? 'vector' : 'new') + ' layer',
+        (message.output === 'vector' ? 'vector' : 'new') + ' layers') + ' created');
+      const text = parts.join(', ').replace(/^./, c => c.toUpperCase());
+      status(text + (message.replaced ? '. The original is kept: edit again or restore it any time.' : '. The original was kept.'), 'success');
+      // Edited layers now carry their source and settings; refresh their state from Figma.
+      if (Array.isArray(message.items) && sourceInfo && sourceInfo.items) {
+        for (const result of message.items) {
+          const item = sourceInfo.items.find(i => i.sourceId && i.sourceId === result.sourceId);
+          if (item && result.replaced) { item.edited = true; item.restorable = result.restorable === true; }
+        }
+        selectionHint();
+      }
+      releaseBusy();
+    } else if (message.type === 'restored') {
+      status('Original restored. Press ⌘Z in Figma to undo.', 'success'); releaseBusy(); importSelection();
     } else if (message.type === 'error') {
       if (message.operation === 'import') sourceBusy = false;
-      if (message.operation === 'apply') releaseBusy();
+      if (message.operation === 'apply' || message.operation === 'restore') releaseBusy();
       status(message.message || 'Something went wrong.', 'error'); updateButtons();
     }
   };
   if (standalone) {
     $('hostLabel').textContent = 'BROWSER DEMO';
     $('hostLabel').classList.add('standalone');
-    $('selectionHint').textContent = 'Browser demo: upload a file and download a PNG. Open in Figma to create layers.';
+    $('selectionHint').textContent = 'Browser demo: upload a file and download a PNG or SVG. Open in Figma to create layers.';
   }
   $('preset').value = 'print';
   setSource(demoCanvas(), { name: 'Orbital study · demo' });

@@ -2,20 +2,23 @@
 
 <h1 align="center">Pixel Lab</h1>
 
-<p align="center">An offline Figma plugin for ASCII art, Bayer dithering and halftone effects.<br>Edit the selected image in place or add the result as a new layer.</p>
+<p align="center">An offline Figma plugin for ASCII art, Bayer dithering and halftone effects.<br>Edit images in place and come back to them later, as pixels or as editable vectors.</p>
 
 <p align="center"><img src="examples/ui-dark.png" width="640" alt="Pixel Lab running in Figma with a selected image"></p>
 
 ## Features
 
 - **Three effects:** ASCII, ordered Bayer dithering (2×2, 4×4, 8×8) and rotatable halftone.
-- **Edit in place:** apply the effect directly to the selected image layer. Position, size, constraints, strokes and effects are kept, and a single ⌘Z undoes it.
-- **New layer:** or add the result next to the source as an independent image layer.
+- **Edit in place, non-destructively:** apply the effect directly to the selected image layer. The original stays inside the layer, so you can reopen it with the same settings, tweak them, or restore the original at any time.
+- **New layer:** or add the result next to the source as an independent image layer that can also be edited again.
+- **Multiple layers:** select up to 12 layers and apply the same settings to all of them in one undo step.
+- **Vector output:** halftone dots and Bayer pixels as vector shapes, ASCII as editable monospace text. Also downloads as SVG.
+- **Keyboard entry:** type exact values next to every slider and hex codes for colors.
 - **Live preview** with an original/effect comparison.
 - **Tone controls:** contrast, brightness, gamma, ink density and invert.
 - **Color:** custom ink and paper colors, ink sampled from the image, transparent paper.
 - **Dissolve masks:** seeded noise, wipe from left and radial wipe, with feathering.
-- **Six presets** and PNG export up to 2048 px.
+- **Six presets** and PNG or SVG export up to 2048 px.
 - **Native look:** follows Figma's light and dark themes.
 - **Private by design:** no network access, no dependencies at runtime. Images never leave your device.
 
@@ -34,13 +37,31 @@ Pixel Lab runs as a local development plugin in the Figma desktop app. No build 
 
 ## Usage
 
-1. **Select an image** (or any single layer or frame) in Figma and open Pixel Lab. The selection is imported automatically. To switch to another layer later, select it and click **Use selection**.
+1. **Select an image** (or any layer or frame, or up to 12 of them) in Figma and open Pixel Lab. The selection is imported automatically. To switch to other layers later, select them and click **Use selection**.
    You can also **Upload** a PNG, JPEG or WebP file, or use the **Demo** image.
 2. Pick a preset or an effect, then adjust the settings. The preview updates as you go.
 3. Apply the result:
-   - **Update image** replaces the selected layer's image fill with the result. The effect is always computed from the originally imported image, so you can tweak and apply again without stacking effects.
+   - **Update image** replaces the selected layer's image with the result. With several layers selected it reads **Update N layers**; layers that can't be edited in place get a new layer instead.
    - **New layer** / **Create layer** adds the result as a new image layer to the right of the source. Uploaded and demo images are placed at the center of the viewport.
-   - **Download PNG** saves the result to disk.
+   - **Download PNG** (or **Download SVG** in vector format) saves the result to disk.
+
+### Editing again and restoring
+
+Every layer Pixel Lab creates or edits keeps the image the effect was computed from as a hidden fill, plus the settings it used. Select such a layer and open Pixel Lab (or click **Open Pixel Lab** in the layer's properties): it loads the original, not the processed image, and restores the settings, so effects never stack.
+
+After an in-place edit, **Restore original** puts back the layer's fills exactly as they were and removes Pixel Lab's data. Fill tweaks you made on top of the effect (opacity, blend mode, extra fills) are kept when you update the effect again.
+
+The hidden fills are visible in the layer's Fill panel. Deleting them is safe: the layer then behaves like any other image, and the next edit applies on top of the processed result.
+
+### Vector output
+
+Choose **Output → Format → Vector**. Halftone and Bayer results become vector shapes, one layer per color; ASCII becomes a single monospace text layer, with per-character colors when ink is sampled from the image. Vector results are always added as a new layer.
+
+Vectors have no per-pixel transparency, so partially transparent cells and dissolve edges are kept or dropped per cell, and sampled colors are reduced to a limited palette. Very fine settings are refused (more than 30,000 shapes); increase the cell size or lower the longest edge.
+
+### Keyboard entry
+
+Click a value next to a slider and type: units are optional (`12`, `35%`, `1,25` all work), values are clamped and snapped to the slider's step. **Enter** or **Tab** applies, **Escape** cancels, **↑/↓** steps and **Shift+↑/↓** steps ×10. Ink and paper accept hex codes (`#ff00aa` or `f0a`).
 
 ### When is in-place editing available?
 
@@ -64,6 +85,7 @@ Strokes and layer effects stay on the layer. Because the exported image already 
 | Transparent paper | Removes the background and keeps only the ink. |
 | Dissolve | Noise, left wipe or radial wipe, with amount, feather, dust cell size, seed and reverse. |
 | Longest edge | Output limit: 800, 1200, 1600 or 2048 px. Small sources are never upscaled. |
+| Format | Image (PNG fill) or Vector (shapes and editable text, always a new layer). |
 
 The source's alpha channel is always preserved. The checkerboard only shows transparency in the preview and is never part of the output.
 
@@ -71,8 +93,10 @@ The source's alpha channel is always preserved. The checkerboard only shows tran
 
 - Input: PNG, JPEG or WebP, up to 20 MB and 32 megapixels. Animated files are processed as a single frame.
 - Output: PNG in sRGB, up to 2048 px on the longest edge. The live preview is capped at 820 px, so small ASCII details can differ slightly from the final output.
-- Results are raster image fills. ASCII is not editable text and halftone dots are not vectors.
-- Settings are not saved between sessions.
+- Image results are raster fills. Use the vector format for editable shapes and text.
+- Settings are saved with each Pixel Lab layer, not as global defaults.
+- Keeping the original makes edited layers hold two extra images (the original source and the result), which adds to file size.
+- Vector results can be reopened with their settings, but updating them creates a new vector layer instead of replacing the old one.
 
 ## Development
 
@@ -82,8 +106,8 @@ The plugin is plain JavaScript with no runtime dependencies. Edit files in `src/
 manifest.json          Figma plugin manifest
 code.js                Generated Figma sandbox code (from src/code.js)
 ui.html                Generated self-contained UI; also opens as a browser demo
-src/code.js            Figma API: selection, export, in-place edit and new layers
-src/engine.js          ASCII / Bayer / halftone, tone and alpha mask engine
+src/code.js            Figma API: selection, export, non-destructive edits, restore and new layers
+src/engine.js          ASCII / Bayer / halftone raster and vector engine, tone and alpha masks
 src/ui.js              UI controller: sources, preview, export and messaging
 src/ui.template.html   UI markup and styles
 scripts/               Dependency-free build and validation

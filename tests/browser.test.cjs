@@ -5,7 +5,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
-const { createHost } = require('./host-mock.cjs');
+const { createHost, makeReplaceable } = require('./host-mock.cjs');
+// Playwright and postMessage hops are easiest with plain arrays instead of typed arrays.
+const plain = value => value instanceof Uint8Array ? Array.from(value) : Array.isArray(value) ? value.map(plain)
+  : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plain(v)])) : value;
 const root = path.resolve(__dirname, '..');
 const results = path.join(root, 'test-results');
 fs.mkdirSync(results, { recursive: true });
@@ -108,7 +111,7 @@ async function setRange(frame, id, value) {
     await page.click('#demo'); await ready(page);
     // Rapid edits must cancel stale previews rather than overwrite the latest setting.
     await setRange(page, 'cell', 3); await setRange(page, 'cell', 31); await setRange(page, 'cell', 7); await ready(page);
-    assert.equal(await page.locator('#cellValue').textContent(), '7 px');
+    assert.equal(await page.locator('#cellValue').inputValue(), '7 px');
     await page.click('#compare'); assert.equal(await page.locator('#compare').getAttribute('aria-pressed'), 'true');
     await page.click('#compare'); pass('PNG/JPEG/WebP upload, invalid-file recovery, rapid input changes and original comparison');
     const largeFixture = await page.evaluate(() => {
@@ -136,6 +139,38 @@ async function setRange(frame, id, value) {
       assert.ok(alpha.transparent > 0 && alpha.visible > 0);
     }
     pass('All three dissolve controls produce partial transparency in live UI');
+    // Keyboard entry: typed values (units optional, clamped and snapped), arrows, Shift+arrows, Escape and hex colors.
+    await page.click('#reset'); await ready(page);
+    await page.fill('#cellValue', '12'); await page.press('#cellValue', 'Enter'); await ready(page);
+    assert.equal(await page.inputValue('#cell'), '12'); assert.equal(await page.inputValue('#cellValue'), '12 px');
+    await page.press('#cellValue', 'ArrowUp'); await page.press('#cellValue', 'Shift+ArrowUp'); await ready(page);
+    assert.equal(await page.inputValue('#cell'), '23');
+    await page.fill('#cellValue', '999'); await page.press('#cellValue', 'Tab'); assert.equal(await page.inputValue('#cell'), '48');
+    await page.fill('#contrastValue', '1,27'); await page.press('#contrastValue', 'Enter'); assert.equal(await page.inputValue('#contrast'), '1.25');
+    await page.fill('#thresholdValue', '35%'); await page.press('#thresholdValue', 'Enter'); assert.equal(await page.inputValue('#threshold'), '0.35');
+    await page.press('#thresholdValue', 'ArrowDown'); assert.equal(await page.inputValue('#threshold'), '0.34');
+    await page.fill('#brightnessValue', 'abc'); await page.press('#brightnessValue', 'Enter'); assert.equal(await page.inputValue('#brightnessValue'), '0.00');
+    await page.fill('#gammaValue', '2'); await page.press('#gammaValue', 'Escape'); assert.equal(await page.inputValue('#gamma'), '1');
+    await page.fill('#foregroundHex', 'f0a'); await page.press('#foregroundHex', 'Enter');
+    assert.equal(await page.inputValue('#foreground'), '#ff00aa'); assert.equal(await page.inputValue('#foregroundHex'), '#ff00aa');
+    await page.fill('#backgroundHex', 'nope'); await page.press('#backgroundHex', 'Enter'); assert.equal(await page.inputValue('#backgroundHex'), '#f3ead7');
+    await ready(page); pass('Keyboard entry for slider values and hex colors');
+    // Vector format downloads a real SVG for each effect.
+    await page.selectOption('#format', 'vector'); await page.fill('#cellValue', '8'); await page.press('#cellValue', 'Enter');
+    for (const effect of ['bayer', 'halftone', 'ascii']) {
+      await page.click('[data-effect=' + effect + ']'); await ready(page);
+      assert.equal(await page.textContent('#export'), 'Download SVG');
+      const svgDownload = page.waitForEvent('download'); await page.click('#export');
+      const svgPath = path.join(results, 'vector-' + effect + '.svg'); await (await svgDownload).saveAs(svgPath);
+      const svg = fs.readFileSync(svgPath, 'utf8');
+      assert.ok(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="\d+" height="\d+"/.test(svg) && svg.endsWith('</svg>'));
+      assert.ok(svg.includes(effect === 'ascii' ? '<text' : '<path'));
+      await ready(page);
+    }
+    await page.fill('#cellValue', '2'); await page.press('#cellValue', 'Enter'); await page.click('[data-effect=halftone]'); await ready(page);
+    await page.click('#export'); await page.waitForFunction(() => document.getElementById('status').textContent.includes('Too detailed'));
+    await ready(page); await page.selectOption('#format', 'image');
+    pass('Vector SVG export for Bayer, halftone and ASCII; overly detailed output is refused');
     await page.click('#reset'); await page.click('#demo'); await ready(page);
     for (const width of [680, 420]) {
       await page.setViewportSize({ width, height: 820 });
@@ -153,16 +188,16 @@ async function setRange(frame, id, value) {
     const host = createHost(message => {
       if (!bridgePage.isClosed()) tasks.push(bridgePage.evaluate(m => {
         const iframe = document.querySelector('iframe'); if (iframe) iframe.contentWindow.postMessage({ pluginMessage: m }, '*');
-      }, Object.assign({}, message, message.bytes ? { bytes: Array.from(message.bytes) } : {})));
+      }, plain(message)));
     });
     host.source.exportAsync = async () => new Uint8Array(fixtureBytes);
+    host.extra.exportAsync = async () => new Uint8Array(fixtureBytes);
     await bridgePage.exposeFunction('hostMessage', message => host.send(message));
     await bridgePage.setContent('<html><body style="margin:0"><iframe title="Plugin" style="border:0;width:1020px;height:760px" sandbox="allow-scripts allow-downloads"></iframe></body></html>');
     await bridgePage.evaluate(html => {
       window.addEventListener('message', event => {
         const message = event.data && event.data.pluginMessage;
         if (!message || event.source !== document.querySelector('iframe').contentWindow) return;
-        if (message.bytes) message.bytes = Array.from(message.bytes);
         window.hostMessage(message);
       });
       document.querySelector('iframe').srcdoc = html;
@@ -175,6 +210,7 @@ async function setRange(frame, id, value) {
     await frame.waitForFunction(() => !document.getElementById('fromSelection').disabled);
     await iframe.locator('#fromSelection').click(); await ready(frame);
     assert.ok((await iframe.locator('#sourceName').textContent()).includes('Test image'));
+    assert.equal(await iframe.locator('#apply').textContent(), 'Create layer');
     await iframe.locator('#apply').click();
     await frame.waitForFunction(() => document.getElementById('status').textContent.includes('New layer created'));
     assert.equal(host.nodes.length, 1); assert.equal(host.nodes[0].width, 1200); assert.equal(host.nodes[0].height, 900);
@@ -187,8 +223,44 @@ async function setRange(frame, id, value) {
     await iframe.locator('#apply').click();
     await frame.waitForFunction(() => document.getElementById('status').dataset.kind === 'error');
     assert.equal(host.nodes.length, 2); assert.equal(await iframe.locator('#export').isDisabled(), false);
+    host.source.removed = false;
+    // Edit in place, reopen with the stored settings, then restore the original.
+    // Applying selects the new layer, as in Figma; select the source again.
+    makeReplaceable(host.source); host.figma.currentPage.selection = [host.source]; host.events.selectionchange();
+    await frame.waitForFunction(() => !document.getElementById('fromSelection').disabled);
+    await iframe.locator('#fromSelection').click(); await ready(frame);
+    assert.equal(await iframe.locator('#apply').textContent(), 'Update image');
+    await frame.fill('#cellValue', '13'); await frame.press('#cellValue', 'Enter'); await ready(frame);
+    await iframe.locator('#apply').click();
+    await frame.waitForFunction(() => document.getElementById('status').textContent.includes('Image updated'));
+    assert.equal(host.source.fills.length, 3); assert.equal(await iframe.locator('#restore').isHidden(), false);
+    await frame.fill('#cellValue', '30'); await frame.press('#cellValue', 'Enter');
+    await frame.waitForFunction(() => !document.getElementById('fromSelection').disabled);
+    await iframe.locator('#fromSelection').click(); await ready(frame);
+    assert.equal(await frame.inputValue('#cellValue'), '13 px');
+    assert.ok((await frame.textContent('#selectionHint')).includes('editing from its original'));
+    await iframe.locator('#restore').click();
+    // The UI re-imports the restored layer right away, so check the host instead of the status text.
+    for (let i = 0; i < 100 && !host.last('restored'); i++) await new Promise(r => setTimeout(r, 50));
+    assert.ok(host.last('restored'));
+    await frame.waitForFunction(() => document.getElementById('restore').hidden && !document.getElementById('export').disabled);
+    assert.equal(host.source.fills.length, 1); assert.equal(host.source.fills[0].imageHash, 'original');
+    // Two layers: one edited in place, one added as a new layer, as vectors when chosen.
+    host.figma.currentPage.selection = [host.source, host.extra]; host.events.selectionchange();
+    await frame.waitForFunction(() => !document.getElementById('fromSelection').disabled && document.getElementById('selectionHint').textContent.startsWith('2 layers'));
+    await iframe.locator('#fromSelection').click(); await ready(frame);
+    assert.equal(await iframe.locator('#apply').textContent(), 'Update 2 layers');
+    await iframe.locator('#apply').click();
+    await frame.waitForFunction(() => document.getElementById('status').textContent.includes('Image updated, new layer created'));
+    const created = host.nodes.length;
+    await frame.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+    await frame.selectOption('#format', 'vector');
+    assert.equal(await iframe.locator('#apply').textContent(), 'Create 2 vectors');
+    await iframe.locator('#apply').click();
+    await frame.waitForFunction(() => document.getElementById('status').textContent.includes('2 vector layers created'));
+    assert.equal(host.nodes.length, created + 2); assert.ok(host.nodes.at(-1).svg.includes('<path'));
     await Promise.all(tasks);
-    pass('Sandboxed iframe ↔ controller bridge: selection import, PNG apply, two independent layers, deleted-source recovery');
+    pass('Sandboxed iframe ↔ controller bridge: import, apply, deleted-source recovery, edit in place, reopen with settings, restore, batch and vector layers');
     assert.deepEqual(errors, []); pass('No browser JavaScript errors');
     // Contact sheet generated from actual UI renderings, useful for checking effect differences.
     const gallery = await context.newPage(); await gallery.setViewportSize({ width: 1320, height: 1240 });

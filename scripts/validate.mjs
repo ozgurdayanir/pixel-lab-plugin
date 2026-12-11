@@ -27,4 +27,4 @@ new vm.Script(read('code.js'), { filename: 'code.js' });
 new vm.Script(script, { filename: 'ui-bundle.js' });
 assert.ok(read('code.js').includes('figma.showUI(__html__'));
 console.log('PASS: manifest, self-contained build, source/build parity, UI IDs and JavaScript syntax.');
-console.log('Local development ID: pixel-lab-local. Community publishing needs your own Figma-issued ID.');
+console.log('Plugin ID: ' + manifest.id + '. Keep it unchanged to publish updates to the same Community plugin.');

@@ -140,7 +140,15 @@ You can also open `ui.html` directly in a browser to try every effect and PNG ex
 
 ## Publishing
 
-`pixel-lab-local` in `manifest.json` is a local development ID. To publish, use **Plugins → Development → Pixel Lab → Publish**, replace the `id` with the one Figma issues, and upload `assets/logo-128.png` as the icon and `assets/cover-1920x1080.png` as the cover image. Development plugins always show Figma's generic placeholder icon.
+The `id` in `manifest.json` is the plugin's Figma Community ID. Keep it unchanged: publishing with the same ID updates the existing Community plugin instead of creating a new one.
+
+To publish a new version:
+
+1. Run `npm run build`, `npm run validate` and `npm test`.
+2. Import `manifest.json` in the Figma desktop app (see [Install](#install)) and check the main flows on a real file.
+3. Go to **Plugins → Development → Pixel Lab → Publish**, add version notes and publish.
+
+For the listing, use `assets/logo-128.png` as the icon and `assets/cover-1920x1080.png` as the cover image. Development plugins always show Figma's generic placeholder icon in the menu.
 
 ## License
 
